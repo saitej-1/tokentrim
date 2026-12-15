@@ -1,0 +1,88 @@
+import { describe, expect, it } from "vitest";
+import { findModel } from "@/data/models";
+import { analyseLine, type WorkloadLine } from "./engine";
+
+const base: WorkloadLine = {
+  modelId: "gemini-3.1-pro-preview", // $2 in / $12 out / $0.20 cached per 1M
+  requestsPerMonth: 1000,
+  inputTokens: 1000,
+  outputTokens: 500,
+  task: "chat",
+  quality: "frontier", // stays frontier: no downgrade or routing noise
+  cachedPrefixShare: 0,
+  batchableShare: 0,
+};
+
+const step = (r: ReturnType<typeof analyseLine>, lever: string) =>
+  r.steps.find((s) => s.lever === lever)!;
+
+describe("cost engine", () => {
+  it("computes current monthly cost from per-token prices", () => {
+    // gpt-4o: (1000*2.5 + 500*10) / 1e6 = 0.0075 per request, x1000 requests
+    const r = analyseLine({ ...base, modelId: "gpt-4o" });
+    expect(r.currentMonthly).toBeCloseTo(7.5, 9);
+  });
+
+  it("rejects an unknown model", () => {
+    expect(() => analyseLine({ ...base, modelId: "nope" })).toThrow(/Unknown model/);
+  });
+
+  it("downgrades a simple task to the cheapest model that meets the tier", () => {
+    const r = analyseLine({ ...base, modelId: "claude-fable-5.2", task: "classification", quality: "good" });
+    expect(r.recommendation).toEqual([{ modelId: "llama-3.1-8b", share: 1 }]);
+    expect(step(r, "downgrade").saving).toBeGreaterThan(0);
+  });
+
+  it("never recommends below frontier when the user says must stay frontier", () => {
+    const r = analyseLine({ ...base, modelId: "gpt-6.3-astra" });
+    for (const s of r.recommendation) expect(findModel(s.modelId)!.tier).toBe(1);
+    expect(step(r, "routing").saving).toBe(0);
+  });
+
+  it("credits caching using the provider's cache price", () => {
+    // 80% cached: input price = 0.2*2 + 0.8*0.2 = 0.56 -> 6.56 vs 8.00 plain
+    const r = analyseLine({ ...base, cachedPrefixShare: 0.8 });
+    expect(step(r, "caching").saving).toBeCloseTo(1.44, 9);
+  });
+
+  it("credits batch savings only on the share that can wait", () => {
+    const all = analyseLine({ ...base, batchableShare: 1 });
+    expect(step(all, "batch").saving).toBeCloseTo(4.0, 9); // 50% of 8.00
+    const half = analyseLine({ ...base, batchableShare: 0.5 });
+    expect(step(half, "batch").saving).toBeCloseTo(2.0, 9);
+  });
+
+  it("does not double count: lever savings add up exactly to total savings", () => {
+    const lines: WorkloadLine[] = [
+      { ...base, modelId: "claude-fable-5.2", task: "chat", quality: "good", cachedPrefixShare: 0.7, batchableShare: 0.4 },
+      { ...base, modelId: "gpt-5.5", task: "classification", quality: "cheapest", cachedPrefixShare: 0.9, batchableShare: 1 },
+      { ...base, modelId: "gpt-4o", task: "rag", quality: "good", cachedPrefixShare: 0.5, batchableShare: 0.2 },
+    ];
+    for (const line of lines) {
+      const r = analyseLine(line);
+      const sum = r.steps.reduce((t, s) => t + s.saving, 0);
+      expect(sum).toBeCloseTo(r.currentMonthly - r.optimisedMonthly, 9);
+      expect(r.optimisedMonthly).toBeLessThanOrEqual(r.currentMonthly);
+      for (const s of r.steps) expect(s.saving).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it("gives no caching credit on a model we just replaced", () => {
+    // gpt-5.5 has a cache price, but the task is downgraded to Llama 3.1 8B, which has none.
+    const r = analyseLine({ ...base, modelId: "gpt-5.5", task: "classification", quality: "good", cachedPrefixShare: 0.9 });
+    expect(r.recommendation[0].modelId).toBe("llama-3.1-8b");
+    expect(step(r, "caching").saving).toBe(0);
+  });
+
+  it("invents no savings for an already-efficient setup", () => {
+    const r = analyseLine({ ...base, modelId: "llama-3.1-8b", task: "classification", quality: "cheapest" });
+    for (const lever of ["downgrade", "routing", "caching", "batch"]) {
+      expect(step(r, lever).saving).toBe(0);
+    }
+  });
+
+  it("annual savings are twelve times monthly savings", () => {
+    const r = analyseLine({ ...base, modelId: "claude-fable-5.2", task: "chat", quality: "good" });
+    expect(r.annualSavings).toBeCloseTo(r.monthlySavings * 12, 9);
+  });
+});

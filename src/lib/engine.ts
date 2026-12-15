@@ -1,0 +1,170 @@
+import { MODELS, findModel, type Model, type Tier } from "@/data/models";
+
+export type Task =
+  | "chat"
+  | "classification"
+  | "summarisation"
+  | "code"
+  | "rag"
+  | "agentic";
+
+export type Quality = "frontier" | "good" | "cheapest";
+
+export interface WorkloadLine {
+  modelId: string;
+  requestsPerMonth: number;
+  inputTokens: number;
+  outputTokens: number;
+  task: Task;
+  quality: Quality;
+  /** 0..1 share of input tokens that is a repeated prefix (system prompt etc.). */
+  cachedPrefixShare: number;
+  /** 0..1 share of requests that can wait up to 24 hours. */
+  batchableShare: number;
+}
+
+export type Lever = "downgrade" | "routing" | "caching" | "batch" | "committed";
+
+export interface LeverStep {
+  lever: Lever;
+  saving: number;
+  costAfter: number;
+  note: string;
+}
+
+export interface LineResult {
+  currentMonthly: number;
+  optimisedMonthly: number;
+  monthlySavings: number;
+  annualSavings: number;
+  steps: LeverStep[];
+  recommendation: { modelId: string; share: number }[];
+}
+
+// Assumptions, shown to the user on the results page.
+export const COMMITTED_DISCOUNT = 0.2; // brief: Meterline gives a flat 20% off list price
+export const ROUTING_EASY_SHARE = 0.5; // half of requests are simple enough for a small model
+
+// shortcut: these minimum tiers are my judgment, not yet sourced in MODEL_TIERS.md.
+const MIN_TIER_GOOD: Record<Task, Tier> = {
+  classification: 3,
+  summarisation: 3,
+  chat: 2,
+  rag: 2,
+  code: 2,
+  agentic: 2,
+};
+
+export function requiredTier(task: Task, quality: Quality): Tier {
+  if (quality === "frontier") return 1;
+  const good = MIN_TIER_GOOD[task];
+  return quality === "good" ? good : ((Math.min(3, good + 1)) as Tier);
+}
+
+interface Slice {
+  model: Model;
+  share: number; // share of requests, slices sum to 1
+}
+
+interface Opts {
+  cache: boolean;
+  batch: boolean;
+  committed: boolean;
+}
+
+const PLAIN: Opts = { cache: false, batch: false, committed: false };
+
+function perRequest(m: Model, line: WorkloadLine, o: Opts): number {
+  // Only credit caching if the model has a cache price lower than its normal input price.
+  const canCache = o.cache && m.cachedInput !== undefined && m.cachedInput < m.input;
+  const cachedShare = canCache ? line.cachedPrefixShare : 0;
+  const inputPrice = (1 - cachedShare) * m.input + cachedShare * (m.cachedInput ?? m.input);
+  const base = (line.inputTokens * inputPrice + line.outputTokens * m.output) / 1e6;
+  const batchOff = o.batch ? line.batchableShare * m.batchDiscount : 0;
+  return base * (1 - batchOff);
+}
+
+function monthlyCost(plan: Slice[], line: WorkloadLine, o: Opts): number {
+  const total = plan.reduce(
+    (sum, s) => sum + s.share * perRequest(s.model, line, o) * line.requestsPerMonth,
+    0,
+  );
+  return o.committed ? total * (1 - COMMITTED_DISCOUNT) : total;
+}
+
+/**
+ * Levers run in a fixed order, and each lever's saving is measured on the cost left by the
+ * levers before it, so savings can never be counted twice:
+ *   1 downgrade -> 2 routing -> 3 caching -> 4 batch -> 5 committed capacity.
+ * Model changes come first, so caching/batch are only credited on the model we recommend
+ * (not on one we just replaced), and the 20% commit discount applies to what is left.
+ */
+export function analyseLine(line: WorkloadLine): LineResult {
+  const current = findModel(line.modelId);
+  if (!current) throw new Error(`Unknown model: ${line.modelId}`);
+
+  const need = requiredTier(line.task, line.quality);
+  const currentCost = monthlyCost([{ model: current, share: 1 }], line, PLAIN);
+  const steps: LeverStep[] = [];
+  let plan: Slice[] = [{ model: current, share: 1 }];
+  let opts: Opts = { ...PLAIN };
+  let running = currentCost;
+
+  const record = (lever: Lever, nextPlan: Slice[], nextOpts: Opts, note: string) => {
+    const after = monthlyCost(nextPlan, line, nextOpts);
+    // A lever that would not help is skipped, so a step never shows a negative saving.
+    if (after < running) {
+      steps.push({ lever, saving: running - after, costAfter: after, note });
+      plan = nextPlan;
+      opts = nextOpts;
+      running = after;
+    } else {
+      steps.push({ lever, saving: 0, costAfter: running, note: "No saving available." });
+    }
+  };
+
+  // 1. Downgrade: cheapest model whose tier meets the requirement.
+  const cheapestOk = MODELS.filter((m) => m.tier <= need).sort(
+    (a, b) => monthlyCost([{ model: a, share: 1 }], line, PLAIN) - monthlyCost([{ model: b, share: 1 }], line, PLAIN),
+  )[0];
+  record("downgrade", [{ model: cheapestOk, share: 1 }], opts, `Switch to ${cheapestOk.name}.`);
+
+  // 2. Routing: send an easy share to the cheapest light model. Skipped for "must stay
+  // frontier" and for multi-step agents, where mixing models can break consistency.
+  const mainModel = plan[0].model;
+  const small = MODELS.filter((m) => m.tier === 3).sort(
+    (a, b) => monthlyCost([{ model: a, share: 1 }], line, PLAIN) - monthlyCost([{ model: b, share: 1 }], line, PLAIN),
+  )[0];
+  if (line.quality !== "frontier" && line.task !== "agentic" && small.id !== mainModel.id) {
+    record(
+      "routing",
+      [
+        { model: mainModel, share: 1 - ROUTING_EASY_SHARE },
+        { model: small, share: ROUTING_EASY_SHARE },
+      ],
+      opts,
+      `Route ${ROUTING_EASY_SHARE * 100}% of easy requests to ${small.name}.`,
+    );
+  } else {
+    steps.push({ lever: "routing", saving: 0, costAfter: running, note: "Not applicable." });
+  }
+
+  // 3. Caching: only on the models in the final plan.
+  // shortcut: assumes a high cache hit rate and ignores the one-off cache-write premium.
+  record("caching", plan, { ...opts, cache: true }, "Cache the repeated prefix.");
+
+  // 4. Batch.
+  record("batch", plan, { ...opts, batch: true }, "Batch the requests that can wait.");
+
+  // 5. Committed capacity.
+  record("committed", plan, { ...opts, committed: true }, `Meterline commit, flat ${COMMITTED_DISCOUNT * 100}% off.`);
+
+  return {
+    currentMonthly: currentCost,
+    optimisedMonthly: running,
+    monthlySavings: currentCost - running,
+    annualSavings: (currentCost - running) * 12,
+    steps,
+    recommendation: plan.map((s) => ({ modelId: s.model.id, share: s.share })),
+  };
+}
