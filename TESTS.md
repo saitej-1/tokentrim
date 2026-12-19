@@ -1,6 +1,6 @@
 # Tests
 
-Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on every push to `main`. There are 39 tests in 7 files.
+Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on every push to `main`. There are 42 tests in 8 files.
 
 ## Cost engine (`src/lib/engine.test.ts`, 12 tests)
 
@@ -32,6 +32,12 @@ Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on e
 - route: good model output returns validated lines
 - route: **model output that fails the schema returns 502 instead of being passed on**
 - route: a failed model call becomes a friendly 504
+
+## Lead endpoint (`src/app/api/lead/route.test.ts`, 3 tests)
+
+- rejects a bad token and a bad email
+- stores nothing when the honeypot field is filled
+- emails an address at most once a day, even from different IPs
 
 ## Share links, abuse limits, report, form
 

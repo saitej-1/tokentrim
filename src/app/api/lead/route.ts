@@ -88,6 +88,11 @@ export async function POST(req: Request) {
     return fail("We could not save your details just now. Your report is still here, and its link works.", 503);
   }
 
+  // One email per address per day, so the form cannot be used to spam someone else's inbox.
+  // The lead is still saved; only the email is skipped.
+  if (!rateLimit(`email:${lead.email.toLowerCase()}`, 1, 24 * 60 * 60_000)) {
+    return Response.json({ saved: true, emailed: false });
+  }
   const origin = process.env.NEXT_PUBLIC_SITE_URL ?? new URL(req.url).origin;
   const emailed = await sendReportEmail(lead.email, `${origin}/r/${lead.token}`, lead.kind);
   return Response.json({ saved: true, emailed: emailed === "sent" });
