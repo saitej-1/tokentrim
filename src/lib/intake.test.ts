@@ -96,11 +96,32 @@ describe("Gemini provider", () => {
 
   it("throws on an HTTP error, a blocked answer, or a cut-off answer", async () => {
     vi.stubGlobal("fetch", reply({}, false, 429));
-    await expect(callIntakeModel("x", "k", "gemini")).rejects.toThrow("Gemini returned 429");
+    await expect(callIntakeModel("x", "k", "gemini")).rejects.toThrow("returned 429");
     vi.stubGlobal("fetch", reply({ candidates: [{ finishReason: "SAFETY" }] }));
     await expect(callIntakeModel("x", "k", "gemini")).rejects.toThrow("SAFETY");
     vi.stubGlobal("fetch", reply({ candidates: [{ finishReason: "MAX_TOKENS", content: { parts: [{ text: "{" }] } }] }));
     await expect(callIntakeModel("x", "k", "gemini")).rejects.toThrow("MAX_TOKENS");
+  });
+
+  it("falls back to the second model when the first is overloaded, and counts both calls", async () => {
+    const ok = { ok: true, status: 200, json: async () => ({ candidates: [{ finishReason: "STOP", content: { parts: [{ text }] } }] }), text: async () => "" };
+    const busy = { ok: false, status: 503, json: async () => ({}), text: async () => "high demand" };
+    const f = vi.fn().mockResolvedValueOnce(busy).mockResolvedValueOnce(ok);
+    vi.stubGlobal("fetch", f);
+    const out = await callIntakeModel("x", "k", "gemini");
+    expect(String(f.mock.calls[0][0])).toContain("gemini-3.8-flash");
+    expect(String(f.mock.calls[1][0])).toContain("gemini-2.5-flash-lite");
+    expect(JSON.parse(f.mock.calls[0][1].body).generationConfig.thinkingConfig).toBeDefined();
+    expect(JSON.parse(f.mock.calls[1][1].body).generationConfig.thinkingConfig).toBeUndefined();
+    expect(out.costUsd).toBeCloseTo(2 * GEMINI_NOTIONAL_CALL_USD, 9);
+    expect(parseIntake(out.text).ok).toBe(true);
+  });
+
+  it("does not fall back on a bad request (400), which another model would also reject", async () => {
+    const f = reply({ error: "bad field" }, false, 400);
+    vi.stubGlobal("fetch", f);
+    await expect(callIntakeModel("x", "k", "gemini")).rejects.toThrow("returned 400");
+    expect(f).toHaveBeenCalledTimes(1);
   });
 
   it("returns empty text, which fails validation, when Gemini sends no candidates", async () => {

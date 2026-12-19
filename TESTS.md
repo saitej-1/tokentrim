@@ -1,6 +1,6 @@
 # Tests
 
-Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on every push to `main`. There are 107 tests in 19 files.
+Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on every push to `main`. There are 109 tests in 19 files.
 
 ## Cost engine (`src/lib/engine.test.ts`, 12 tests)
 
@@ -106,15 +106,17 @@ Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on e
 - the trim lever shortens answers for writing and analysis but only prompts for translation and extraction
 - everyday wording ("we translate...", "pull names out of invoices", "marketing writes blog articles", "analysts use gemini for research") maps to the right use, and summarising and sorting still map correctly
 
-## Gemini provider (`intake.test.ts`, 4 tests; `route.test.ts`, 1 test)
+## Gemini provider (`intake.test.ts`, 6 tests; `route.test.ts`, 1 test)
 
 - Gemini is chosen when its key is set, then Anthropic, then nothing
 - the Google call puts the key in a header (never the URL), asks for JSON, and its reply passes the same schema check as Anthropic's
 - an HTTP error, a blocked answer or a cut-off answer is thrown, so the page falls back to the built-in reader
+- an overloaded first model (503) falls back to a second model once, and both calls count against the daily cap
+- a bad request (400) does not fall back, because another model would reject it too
 - a reply with no candidates is rejected by validation
 - the intake route uses Gemini when only a Gemini key is set
 
-These use a mocked network. The real Google call has not been run yet, because it needs a key.
+These use a mocked network. The real call was run once on the deployed site: Google accepted the request and answered 503 "high demand" for `gemini-3.8-flash`, which is why the fallback exists.
 
 ## Trim lever (`src/lib/engine.test.ts`, 4 tests)
 

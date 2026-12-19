@@ -80,34 +80,63 @@ export function intakeProvider(): { kind: Provider; key: string } | null {
 // cap instead. 1 cent against the default $2 cap is 200 calls a day, a safe ceiling for a free quota.
 export const GEMINI_NOTIONAL_CALL_USD = 0.01;
 
-async function callGemini(description: string, apiKey: string): Promise<{ text: string; costUsd: number }> {
-  const model = process.env.GEMINI_MODEL ?? "gemini-3.8-flash";
+// Tried in order. A busy or rate-limited model (503, 429, 500) or an unknown one (404) hands over to
+// the next; a bad request (400) or a refusal does not, because another model would fail the same way.
+function geminiModels(): { id: string; thinking: boolean }[] {
+  const main = process.env.GEMINI_MODEL ?? "gemini-3.8-flash";
+  const fallback = process.env.GEMINI_FALLBACK_MODEL ?? "gemini-2.5-flash-lite";
+  return [{ id: main, thinking: true }, ...(fallback && fallback !== main ? [{ id: fallback, thinking: false }] : [])];
+}
+
+async function callGeminiModel(model: { id: string; thinking: boolean }, description: string, apiKey: string) {
   // Key in a header, not the URL, so it never lands in logs.
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model.id)}:generateContent`, {
     method: "POST",
     headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: buildSystemPrompt() }] },
       contents: [{ role: "user", parts: [{ text: `<description>${description}</description>` }] }],
-      // Extraction needs no deep thinking; "low" is the lowest level this model accepts.
-      generationConfig: { responseMimeType: "application/json", maxOutputTokens: INTAKE_MAX_TOKENS, thinkingConfig: { thinkingLevel: "LOW" } },
+      generationConfig: {
+        responseMimeType: "application/json",
+        maxOutputTokens: INTAKE_MAX_TOKENS,
+        // Extraction needs no deep thinking; "low" is the lowest level the main model accepts.
+        ...(model.thinking ? { thinkingConfig: { thinkingLevel: "LOW" } } : {}),
+      },
     }),
-    signal: AbortSignal.timeout(INTAKE_TIMEOUT_MS),
+    signal: AbortSignal.timeout(Math.floor(INTAKE_TIMEOUT_MS / 2)),
   });
-  const cost = GEMINI_NOTIONAL_CALL_USD;
   if (!res.ok) {
     // Google's error text names the bad field or the quota hit, and never echoes the key.
     const detail = (await res.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 300);
-    throw Object.assign(new Error(`Gemini returned ${res.status}: ${detail}`), { costUsd: cost });
+    throw Object.assign(new Error(`Gemini ${model.id} returned ${res.status}: ${detail}`), { status: res.status });
   }
   const data = (await res.json()) as {
     candidates?: { finishReason?: string; content?: { parts?: { text?: string }[] } }[];
   };
   const cand = data.candidates?.[0];
   if (cand?.finishReason && cand.finishReason !== "STOP") {
-    throw Object.assign(new Error(`Model stopped: ${cand.finishReason}`), { costUsd: cost });
+    throw new Error(`Model stopped: ${cand.finishReason}`);
   }
-  return { text: cand?.content?.parts?.map((p) => p.text ?? "").join("") ?? "", costUsd: cost };
+  return cand?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
+}
+
+async function callGemini(description: string, apiKey: string): Promise<{ text: string; costUsd: number }> {
+  const models = geminiModels();
+  let cost = 0;
+  let lastError: unknown;
+  for (const [i, model] of models.entries()) {
+    cost += GEMINI_NOTIONAL_CALL_USD;
+    try {
+      return { text: await callGeminiModel(model, description, apiKey), costUsd: cost };
+    } catch (e) {
+      lastError = e;
+      const status = (e as { status?: number }).status;
+      const retryable = status === undefined ? e instanceof DOMException : [429, 500, 503, 404].includes(status);
+      if (!retryable || i === models.length - 1) break;
+      console.error("intake: trying fallback model after:", e instanceof Error ? e.message : "error");
+    }
+  }
+  throw Object.assign(lastError instanceof Error ? lastError : new Error("Gemini failed"), { costUsd: cost });
 }
 
 export async function callIntakeModel(
