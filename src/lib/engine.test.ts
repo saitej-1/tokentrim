@@ -105,6 +105,28 @@ describe("cost engine", () => {
     }
   });
 
+  describe("use cases", () => {
+    const need = (task: WorkloadLine["task"]) => analyseLine({ ...base, modelId: "claude-fable-5.2", task, quality: "good" });
+    it("lets light models handle extraction, as the provider docs describe", () => {
+      expect(findModel(step(need("extraction"), "downgrade").plan[0].modelId)!.tier).toBe(3);
+    });
+    it("keeps translation, writing and analysis on at least a strong main model", () => {
+      // The main model is the downgrade step's pick. Routing may still send easy requests to a light one.
+      for (const task of ["translation", "writing", "analysis"] as const) {
+        const main = step(need(task), "downgrade").plan[0].modelId;
+        expect(findModel(main)!.tier).toBeLessThanOrEqual(2);
+      }
+    });
+    it("shortens prose answers (writing, analysis) but not translation or extraction", () => {
+      const t = { ...base, modelId: "gpt-4o" };
+      const saving = (task: WorkloadLine["task"]) => step(analyseLine({ ...t, task }), "trim").saving;
+      expect(saving("writing")).toBeCloseTo(1.375, 9); // prompt and answer
+      expect(saving("analysis")).toBeCloseTo(1.375, 9);
+      expect(saving("translation")).toBeCloseTo(0.375, 9); // prompt only
+      expect(saving("extraction")).toBeCloseTo(0.375, 9);
+    });
+  });
+
   describe("trim lever", () => {
     // gpt-4o, frontier chat: no model change, so trim is the only thing moving the cost.
     const t = { ...base, modelId: "gpt-4o" };

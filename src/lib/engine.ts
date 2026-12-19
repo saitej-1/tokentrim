@@ -6,7 +6,11 @@ export type Task =
   | "summarisation"
   | "code"
   | "rag"
-  | "agentic";
+  | "agentic"
+  | "writing"
+  | "extraction"
+  | "translation"
+  | "analysis";
 
 export type Quality = "frontier" | "good" | "cheapest";
 
@@ -50,7 +54,7 @@ export const ROUTING_EASY_SHARE = 0.5; // half of requests are simple enough for
 // Trim: send fewer tokens. Deliberately far below the published results (see LEVER_SOURCES.md).
 export const TRIM_INPUT_CUT = 0.15; // 15% fewer input tokens, only for prompts of 500+ tokens
 export const TRIM_OUTPUT_CUT = 0.2; // 20% fewer output tokens, only where answers are prose
-const TRIM_OUTPUT_TASKS: Task[] = ["chat", "summarisation", "rag"];
+const TRIM_OUTPUT_TASKS: Task[] = ["chat", "summarisation", "rag", "writing", "analysis"];
 
 /** The share of tokens that trimming removes for this line. Zero where trimming would risk the result. */
 export function trimCuts(line: WorkloadLine): { input: number; output: number } {
@@ -63,7 +67,11 @@ export function trimCuts(line: WorkloadLine): { input: number; output: number } 
 // Minimum tier per task for "good enough". Evidence and judgment calls: MODEL_TIERS.md.
 const MIN_TIER_GOOD: Record<Task, Tier> = {
   classification: 3,
+  extraction: 3,
   summarisation: 3,
+  writing: 2,
+  translation: 2,
+  analysis: 2,
   chat: 2,
   rag: 2,
   code: 2,

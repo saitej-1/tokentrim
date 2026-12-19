@@ -5,7 +5,7 @@ import { findModel } from "@/data/models";
 // would be logged as a violation even though it is caught. Validation is identical, just not JIT-compiled.
 z.config({ jitless: true });
 
-export const TASKS = ["chat", "classification", "summarisation", "code", "rag", "agentic"] as const;
+export const TASKS = ["chat", "writing", "code", "summarisation", "rag", "classification", "extraction", "translation", "analysis", "agentic"] as const;
 export const QUALITIES = ["frontier", "good", "cheapest"] as const;
 
 export const LINE_FIELDS = [

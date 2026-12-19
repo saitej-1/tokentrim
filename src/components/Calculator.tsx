@@ -35,10 +35,14 @@ const PROVIDER_LABEL: Record<Provider, string> = {
 
 const TASK_LABEL: Record<(typeof TASKS)[number], string> = {
   chat: "Answering questions (chat)",
-  classification: "Sorting or labelling things",
-  summarisation: "Summarising text",
+  writing: "Writing emails, ads or articles",
   code: "Writing code",
+  summarisation: "Summarising text",
   rag: "Answering from your own documents",
+  classification: "Sorting or labelling things",
+  extraction: "Pulling details out of text (names, dates, amounts)",
+  translation: "Translating text",
+  analysis: "Analysing data or writing reports",
   agentic: "Doing multi-step jobs on its own",
 };
 
@@ -63,6 +67,8 @@ const DESCRIBE_IDEAS = [
   { label: "Customer support bot", text: "Our support chatbot answers about 20,000 customer questions a month. It uses ChatGPT and replies are short." },
   { label: "Summarising documents", text: "We summarise about 5,000 long reports a month with Claude. Each report is around ten pages." },
   { label: "Writing code", text: "Our developers use an AI coding assistant, roughly 50,000 requests a month, mostly writing and fixing code." },
+  { label: "Translating text", text: "We translate about 8,000 product descriptions a month from English into five languages." },
+  { label: "Reading invoices", text: "Every month we pull supplier names, dates and amounts out of about 20,000 invoices." },
   { label: "Sorting emails", text: "Every night an AI sorts about 100,000 emails into categories. Nothing about it is urgent." },
 ] as const;
 

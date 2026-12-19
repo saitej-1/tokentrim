@@ -13,7 +13,7 @@ export function buildSystemPrompt(): string {
 Reply with ONLY one JSON object. No prose, no code fences.
 
 Shape:
-{"lines":[{"label":string,"modelId":string,"requestsPerMonth":number,"inputTokens":number,"outputTokens":number,"task":"chat"|"classification"|"summarisation"|"code"|"rag"|"agentic","quality":"frontier"|"good"|"cheapest","cachedPrefixShare":number,"batchableShare":number,"inferred":string[]}]}
+{"lines":[{"label":string,"modelId":string,"requestsPerMonth":number,"inputTokens":number,"outputTokens":number,"task":"chat"|"writing"|"code"|"summarisation"|"rag"|"classification"|"extraction"|"translation"|"analysis"|"agentic","quality":"frontier"|"good"|"cheapest","cachedPrefixShare":number,"batchableShare":number,"inferred":string[]}]}
 
 Rules:
 - One line per distinct use (a chat bot and a nightly job are two lines). At most 6 lines.

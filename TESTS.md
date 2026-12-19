@@ -1,6 +1,6 @@
 # Tests
 
-Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on every push to `main`. There are 98 tests in 19 files.
+Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on every push to `main`. There are 102 tests in 19 files.
 
 ## Cost engine (`src/lib/engine.test.ts`, 12 tests)
 
@@ -98,6 +98,13 @@ Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on e
 - the built-in example reads as two lines with the stated volumes; "nightly" marks work as batchable
 - per-day volumes become per-month, headcounts are multiplied by a stated per-person assumption, and "k", "million" and decimals like "2.5k" are understood
 - text with no model, job or number returns nothing; absurd volumes are capped to what the form accepts
+
+## New uses: writing, extraction, translation, analysis (`engine.test.ts`, 3 tests; `localIntake.test.ts`, 1 test)
+
+- extraction is handled by a light (tier 3) model as the main model
+- translation, writing and analysis keep at least a strong (tier 2) main model
+- the trim lever shortens answers for writing and analysis but only prompts for translation and extraction
+- everyday wording ("we translate...", "pull names out of invoices", "marketing writes blog articles", "analysts use gemini for research") maps to the right use, and summarising and sorting still map correctly
 
 ## Trim lever (`src/lib/engine.test.ts`, 4 tests)
 

@@ -51,8 +51,12 @@ The user chooses a quality level. "Must stay frontier" always means tier 1. "Goo
 
 | Task | Minimum tier for "good enough" | Evidence |
 |---|---|---|
-| Classification / extraction | 3 | Anthropic and OpenAI docs name their smallest models for classification, extraction and high-volume focused work. |
+| Classification | 3 | Anthropic and OpenAI docs name their smallest models for classification, extraction and high-volume focused work. |
+| Extraction (pulling names, dates, amounts out of text) | 3 | Same docs: Anthropic names Haiku for extraction; OpenAI names its smallest models for it. |
 | Summarisation | 3 | Same docs. **Judgment**: neither provider names summarisation specifically. |
+| Writing (emails, ads, articles) | 2 | Same Arena Text evidence as chat: tier-3 models are not in the readable top 15. **Judgment**: no benchmark isolates marketing or email writing. |
+| Translation | 2 | **Judgment**: no public benchmark found. Held at tier 2 because quality varies by language and small models are weaker outside the major ones. |
+| Analysis and reports | 2 | **Judgment**: the AA Intelligence Index is a reasoning composite, which supports tier 2 as the floor. Hard analysis should use "no compromise". |
 | Chat | 2 | Arena Text shows tier 1 and the tier-2 Gemini 3.8 Flash at the top. Tier-3 models are not in the readable top 15. |
 | RAG / Q&A | 2 | **Judgment**: no public benchmark found for retrieval-based Q&A. Treated like chat. |
 | Code generation | 2 | Arena WebDev top 9 includes Sonnet 5.5 (1,771, rank 5) and gpt-6.2-sol (1,755, rank 9). No tier-3 model is in the readable top 15. |
@@ -62,7 +66,7 @@ The user chooses a quality level. "Must stay frontier" always means tier 1. "Goo
 
 1. **The tier thresholds (59 and 40, 10).** I picked them so the provider's own "everyday" models (Sol 57, Sonnet 5.5 55) fall in tier 2 and its "high-volume" models (Haiku 37, Luna 28) fall in tier 3. A different cut would move some models.
 2. **Gemini 3.8 Flash.** It has no AA score. I placed it in tier 2 from its Arena Text rank (14th of 430, close to Opus 5.5) and Google's "most intelligent Flash model" wording.
-3. **RAG, summarisation and agentic minimums** (marked above). The evidence is indirect.
+3. **RAG, summarisation, agentic, writing, translation and analysis minimums** (marked above). The evidence is indirect.
 4. **One tier per model, not one per task.** The sources give a general score, not a score per task. The task only changes the minimum tier required.
 
 ## Limits

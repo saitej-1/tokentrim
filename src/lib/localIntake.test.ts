@@ -28,6 +28,15 @@ describe("local intake reader", () => {
     expect(r.lines[1].batchableShare).toBe(1); // "nightly"
   });
 
+  it("recognises the newer uses from everyday wording", () => {
+    expect(one("we translate 8000 product descriptions a month into french").task).toBe("translation");
+    expect(one("we pull supplier names and amounts out of 20k invoices a month").task).toBe("extraction");
+    expect(one("our marketing team writes blog articles and ads with claude, 500 a month").task).toBe("writing");
+    expect(one("analysts use gemini for research and forecasting, 2000 a month").task).toBe("analysis");
+    expect(one("we summarise our documents, 3000 a month").task).toBe("summarisation");
+    expect(one("we sort 10k emails a month").task).toBe("classification");
+  });
+
   it("turns per-day into per-month", () => {
     expect(one("10k tickets a day on claude haiku").requestsPerMonth).toBe(300_000);
   });

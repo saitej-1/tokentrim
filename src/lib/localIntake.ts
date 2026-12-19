@@ -44,13 +44,18 @@ function findModel(text: string): { id: string; guessed: boolean } | null {
   return null;
 }
 
+// Order matters when two jobs score the same: the more specific one comes first.
 const TASK_WORDS: [Task, RegExp][] = [
   ["agentic", /\b(agents?|autonomous|multi step|workflows?|automation|automate)\b/],
   ["code", /\b(code|coding|coder|developers?|devs?|programm\w+|software|front ?end|back ?end|engineers?|debug\w*|github|copilot|cursor)\b/],
+  ["translation", /\b(translat\w+|locali[sz]\w+|multilingual|languages?)\b/],
+  ["extraction", /\b(extract\w*|pull\w* out|pars\w+|invoices?|receipts?|forms?|data entry|structured data)\b/],
+  ["summarisation", /\b(summar\w+|digest|condense|tl dr|minutes)\b/],
   ["rag", /\b(documents?|docs|knowledge base|pdfs?|policy|policies|faq|search|handbook|wiki|ask questions about)\b/],
-  ["summarisation", /\b(summar\w+|digest|condense|tl dr|minutes|notes)\b/],
-  ["classification", /\b(classif\w+|sort\w*|tag\w*|label\w*|categor\w+|triage|spam|extract\w*|moderat\w+)\b/],
-  ["chat", /\b(chat\w*|support|bot|assistant|customers?|questions?|answers?|writing|emails?|reply|replies|help)\b/],
+  ["classification", /\b(classif\w+|sort\w*|tag\w*|label\w*|categor\w+|triage|spam|moderat\w+)\b/],
+  ["writing", /\b(writ(?:e|es|ing|er|ers)|copywrit\w+|marketing|blogs?|articles?|content|emails?|ads?|newsletters?|drafts?|social posts?)\b/],
+  ["analysis", /\b(analy[sz]\w+|research|forecast\w*|insights?|data science|spreadsheets?|statistics|financial)\b/],
+  ["chat", /\b(chat\w*|support|bot|assistant|customers?|questions?|answers?|reply|replies|help)\b/],
 ];
 
 const NOUNS = "chats?|requests?|questions?|tickets?|emails?|documents?|docs|reports?|messages?|calls?|queries|query|prompts?|conversations?|customers?|orders?|reviews?|articles?|pages?|files?|images?|tasks?|jobs?|items?|records?|sessions?|times|summaries|translations?|invoices?|cases?|posts?|comments?|transcripts?";
@@ -86,6 +91,10 @@ function volume(seg: string, task: Task, firstPerson: boolean): { n: number; gue
 
 const SIZE: Record<Task, [number, number]> = {
   chat: [1500, 400],
+  writing: [500, 700],
+  extraction: [800, 150],
+  translation: [600, 650],
+  analysis: [4000, 900],
   classification: [400, 20],
   summarisation: [6000, 800],
   code: [2000, 700],
@@ -94,6 +103,10 @@ const SIZE: Record<Task, [number, number]> = {
 };
 const LABEL: Record<Task, string> = {
   chat: "Chat or questions",
+  writing: "Writing",
+  extraction: "Pulling out details",
+  translation: "Translating",
+  analysis: "Analysis and reports",
   classification: "Sorting or labelling",
   summarisation: "Summarising",
   code: "Writing code",
