@@ -187,3 +187,16 @@ Standard service tier. Where the page shows a discount badge, the price is "list
 
 - Not listed on the page: gpt-oss, Mixtral, Llama 4 Maverick, Llama 3.1 70B/405B. Llama-Guard-4-12B is listed but is a safety classifier, so it is excluded. Vision models (for example Qwen3-VL) are also excluded.
 - Why not Groq or Together AI: Groq shows "ContactSales" for Llama; Together AI lists no Llama inference prices on its pricing page, as of 2026-12-15.
+
+## Input limits (`maxInput`)
+
+Read from the official pages on **2026-12-19**. The engine only recommends a model if the line's input tokens fit its limit. "1M" is stored as 1,000,000 and "256K" as 256,000, the cautious readings. Output tokens are not subtracted, a known simplification.
+
+| Provider | Page | Value |
+|---|---|---|
+| Anthropic | platform.claude.com/docs/en/about-claude/models/overview | Fable 5.2, Opus 5.5, Sonnet 5.5, Sonnet 4.6, Haiku 5.5: 1M; Haiku 4.5: 200K |
+| OpenAI | developers.openai.com/api/docs/models and each model's .md page | GPT-6.x family and gpt-5.5, gpt-5.4: 1.05M; gpt-4.1 and gpt-4.1-mini: 1,047,576; gpt-4o and gpt-4o-mini: 128,000; gpt-5.4-mini and gpt-5.4-nano: 272,000 max input (400,000 total context) |
+| Google | aistudio.google.com/docs/models and each model page | Gemini 4 Carbon: 1M; the other four: input token limit 1,048,576 |
+| Mistral | docs.mistral.ai/models/<model> | Large 4: 1M; Small 4 and Ministral 3 (3B): 256K |
+| DeepSeek | api-docs.deepseek.com/quick_start/pricing | V4 Pro and Flash: 1M (one shared table row) |
+| DeepInfra | deepinfra.com/pricing (table above) | Llama 3.3 70B and 3.1 8B: 128k; Qwen3 235B: 256k; Llama 4 Scout: 320k |

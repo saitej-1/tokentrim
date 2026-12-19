@@ -1,6 +1,6 @@
 # Tests
 
-Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on every push to `main`. There are 52 tests in 10 files.
+Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on every push to `main`. There are 55 tests in 11 files.
 
 ## Cost engine (`src/lib/engine.test.ts`, 12 tests)
 
@@ -48,6 +48,12 @@ Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on e
 - returns 0 for empty text
 - stays in a sane range for ordinary English (about 4 characters a token)
 - does not throw on special-token look-alikes, and caps very large input
+
+## Context window (`src/lib/context.test.ts`, 3 tests)
+
+- a prompt larger than a model's input limit does not fit it
+- every model has a positive input limit
+- **no recommendation or top-three option ever exceeds its limit** at 1k, 130k, 300k, 900k and 1M input tokens
 
 ## Lead endpoint (`src/app/api/lead/route.test.ts`, 3 tests)
 

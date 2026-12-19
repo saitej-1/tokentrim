@@ -74,6 +74,11 @@ interface Opts {
 
 const PLAIN: Opts = { cache: false, batch: false, committed: false };
 
+/** A model can only be recommended if the line's prompt fits its input limit. */
+export function fitsContext(m: Model, line: WorkloadLine): boolean {
+  return line.inputTokens <= m.maxInput;
+}
+
 function perRequest(m: Model, line: WorkloadLine, o: Opts): number {
   // Only credit caching if the model has a cache price lower than its normal input price.
   const canCache = o.cache && m.cachedInput !== undefined && m.cachedInput < m.input;
@@ -123,19 +128,21 @@ export function analyseLine(line: WorkloadLine): LineResult {
     }
   };
 
-  // 1. Downgrade: cheapest model whose tier meets the requirement.
-  const cheapestOk = MODELS.filter((m) => m.tier !== undefined && m.tier <= need).sort(
-    (a, b) => monthlyCost([{ model: a, share: 1 }], line, PLAIN) - monthlyCost([{ model: b, share: 1 }], line, PLAIN),
-  )[0];
+  // 1. Downgrade: cheapest model whose tier meets the requirement and whose context fits the prompt.
+  // If nothing fits, the current model stays (it already runs this prompt).
+  const cheapestOk =
+    MODELS.filter((m) => m.tier !== undefined && m.tier <= need && fitsContext(m, line)).sort(
+      (a, b) => monthlyCost([{ model: a, share: 1 }], line, PLAIN) - monthlyCost([{ model: b, share: 1 }], line, PLAIN),
+    )[0] ?? current;
   record("downgrade", [{ model: cheapestOk, share: 1 }], opts, `Switch to ${cheapestOk.name}.`);
 
   // 2. Routing: send an easy share to the cheapest light model. Skipped for "must stay
   // frontier" and for multi-step agents, where mixing models can break consistency.
   const mainModel = plan[0].model;
-  const small = MODELS.filter((m) => m.tier === 3).sort(
+  const small = MODELS.filter((m) => m.tier === 3 && fitsContext(m, line)).sort(
     (a, b) => monthlyCost([{ model: a, share: 1 }], line, PLAIN) - monthlyCost([{ model: b, share: 1 }], line, PLAIN),
   )[0];
-  if (line.quality !== "frontier" && line.task !== "agentic" && small.id !== mainModel.id) {
+  if (line.quality !== "frontier" && line.task !== "agentic" && small && small.id !== mainModel.id) {
     record(
       "routing",
       [
@@ -188,7 +195,7 @@ export function topOptions(line: WorkloadLine, n = 3): ModelOption[] {
   const need = requiredTier(line.task, line.quality);
   const cost = (m: Model) => monthlyCost([{ model: m, share: 1 }], line, PLAIN);
   const currentCost = cost(current);
-  return MODELS.filter((m): m is Model & { tier: Tier } => m.tier !== undefined && m.tier <= need)
+  return MODELS.filter((m): m is Model & { tier: Tier } => m.tier !== undefined && m.tier <= need && fitsContext(m, line))
     .sort((a, b) => cost(a) - cost(b))
     .slice(0, n)
     .map((m) => {
