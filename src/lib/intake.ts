@@ -83,9 +83,11 @@ export const GEMINI_NOTIONAL_CALL_USD = 0.01;
 // Tried in order. A busy or rate-limited model (503, 429, 500) or an unknown one (404) hands over to
 // the next; a bad request (400) or a refusal does not, because another model would fail the same way.
 function geminiModels(): { id: string; thinking: boolean }[] {
-  const main = process.env.GEMINI_MODEL ?? "gemini-3.8-flash";
-  const fallback = process.env.GEMINI_FALLBACK_MODEL ?? "gemini-2.5-flash-lite";
-  return [{ id: main, thinking: true }, ...(fallback && fallback !== main ? [{ id: fallback, thinking: false }] : [])];
+  const main = process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite";
+  const fallback = process.env.GEMINI_FALLBACK_MODEL ?? "gemini-3.8-flash";
+  // Only the full Flash models take a thinking level; the lite ones do not think by default.
+  const model = (id: string) => ({ id, thinking: !id.includes("lite") });
+  return [model(main), ...(fallback && fallback !== main ? [model(fallback)] : [])];
 }
 
 async function callGeminiModel(model: { id: string; thinking: boolean }, description: string, apiKey: string) {
@@ -99,7 +101,7 @@ async function callGeminiModel(model: { id: string; thinking: boolean }, descrip
       generationConfig: {
         responseMimeType: "application/json",
         maxOutputTokens: INTAKE_MAX_TOKENS,
-        // Extraction needs no deep thinking; "low" is the lowest level the main model accepts.
+        // Extraction needs no deep thinking; "low" is the lowest level the full Flash model accepts.
         ...(model.thinking ? { thinkingConfig: { thinkingLevel: "LOW" } } : {}),
       },
     }),

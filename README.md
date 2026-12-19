@@ -20,7 +20,7 @@ npm run lint && npm run typecheck && npm test
 | Variable | What it does | Without it |
 |---|---|---|
 | `GEMINI_API_KEY` | Free option: powers the plain-English intake with Google Gemini (server side only). Used first if set | Falls back to Anthropic, then to the built-in reader |
-| `GEMINI_MODEL` | Gemini model, default `gemini-3.8-flash` | Default is used |
+| `GEMINI_MODEL` | Gemini model, default `gemini-3.5-flash-lite` (fallback `gemini-3.8-flash`, `GEMINI_FALLBACK_MODEL`) | Default is used |
 | `ANTHROPIC_API_KEY` | Paid option for the intake, used only if no Gemini key is set | The built-in reader and the manual form still work |
 | `INTAKE_MODEL` | Model for intake, default `claude-haiku-5-5` | Default is used |
 | `LLM_DAILY_CAP_USD` | Hard daily spend cap for intake, default `2` | Default is used |

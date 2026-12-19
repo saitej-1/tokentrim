@@ -116,7 +116,7 @@ Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on e
 - a reply with no candidates is rejected by validation
 - the intake route uses Gemini when only a Gemini key is set
 
-These use a mocked network. The real call was run once on the deployed site: Google accepted the request and answered 503 "high demand" for `gemini-3.8-flash`, which is why the fallback exists.
+These use a mocked network. The real call was run once on the deployed site: Google accepted the request and answered 503 "high demand" and then hung for `gemini-3.8-flash`, and the first fallback (`gemini-2.5-flash-lite`) was retired, so the defaults were changed.
 
 ## Trim lever (`src/lib/engine.test.ts`, 4 tests)
 

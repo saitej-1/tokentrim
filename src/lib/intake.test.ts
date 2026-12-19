@@ -84,7 +84,7 @@ describe("Gemini provider", () => {
     vi.stubGlobal("fetch", f);
     const out = await callIntakeModel("40k chats a month", "secret-key", "gemini");
     const [url, init] = f.mock.calls[0];
-    expect(String(url)).toContain("models/gemini-3.8-flash:generateContent");
+    expect(String(url)).toContain("models/gemini-3.5-flash-lite:generateContent");
     expect(String(url)).not.toContain("secret-key");
     expect(init.headers["x-goog-api-key"]).toBe("secret-key");
     const sent = JSON.parse(init.body);
@@ -109,10 +109,10 @@ describe("Gemini provider", () => {
     const f = vi.fn().mockResolvedValueOnce(busy).mockResolvedValueOnce(ok);
     vi.stubGlobal("fetch", f);
     const out = await callIntakeModel("x", "k", "gemini");
-    expect(String(f.mock.calls[0][0])).toContain("gemini-3.8-flash");
-    expect(String(f.mock.calls[1][0])).toContain("gemini-2.5-flash-lite");
-    expect(JSON.parse(f.mock.calls[0][1].body).generationConfig.thinkingConfig).toBeDefined();
-    expect(JSON.parse(f.mock.calls[1][1].body).generationConfig.thinkingConfig).toBeUndefined();
+    expect(String(f.mock.calls[0][0])).toContain("gemini-3.5-flash-lite");
+    expect(String(f.mock.calls[1][0])).toContain("gemini-3.8-flash");
+    expect(JSON.parse(f.mock.calls[0][1].body).generationConfig.thinkingConfig).toBeUndefined();
+    expect(JSON.parse(f.mock.calls[1][1].body).generationConfig.thinkingConfig).toBeDefined();
     expect(out.costUsd).toBeCloseTo(2 * GEMINI_NOTIONAL_CALL_USD, 9);
     expect(parseIntake(out.text).ok).toBe(true);
   });
