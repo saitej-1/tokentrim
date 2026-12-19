@@ -2,7 +2,7 @@
 
 Tokentrim tells a team what their LLM bill should be. They describe their workload in plain English, check the numbers, and get a sourced report: what they could save by switching models, routing, caching, batching and committing, with a shareable link.
 
-**Live app:** TODO: paste the deployed URL here (Vercel) · **Demo video:** TODO: paste the video link here
+**Live app:** https://tokentrim-sooty.vercel.app · **Demo video:** TODO: paste the video link here
 
 ![Home page](docs/screenshots/home.png)
 ![A shared report](docs/screenshots/shared-report.png)
