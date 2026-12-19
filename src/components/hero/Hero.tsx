@@ -24,7 +24,7 @@ export function Hero({ receipt }: { receipt: React.ReactNode }) {
         <div className="grid gap-12 py-14 lg:grid-cols-[1.25fr_1fr] lg:items-center lg:py-24">
           <div>
             <p className="inline-flex items-center gap-2 rounded-full border border-paper/20 px-3 py-1 font-mono text-xs uppercase tracking-widest text-paper/80">
-              <span className="size-1.5 rounded-full bg-[#3fd6a0]" aria-hidden="true" />
+              <span className="pulse-dot size-1.5 rounded-full bg-[#3fd6a0]" aria-hidden="true" />
               Free · No login · Sourced prices
             </p>
             <h1 id="hero-h" className="mt-6 font-display text-5xl font-semibold leading-[1.02] tracking-tight sm:text-7xl">

@@ -22,12 +22,17 @@ export function ProofCards({ report }: { report: WorkloadReport }) {
         These cards come from the example workload above, calculated by the same engine your report uses.
       </p>
       <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {cards.map((lever) => {
+        {cards.map((lever, ci) => {
           const w = WORKING[lever];
           const saving = report.byLever[lever];
           const cubes = Math.max(1, Math.round((saving / report.currentMonthly) * 20));
           return (
-            <li key={lever} className="rounded-2xl border border-line bg-card p-5">
+            <li
+              key={lever}
+              data-reveal=""
+              style={{ "--reveal-delay": `${ci * 90}ms` } as React.CSSProperties}
+              className="lift rounded-2xl border border-line bg-card p-5"
+            >
               <p className="text-sm text-muted">{w.name}</p>
               <p className="mt-1 font-mono text-2xl font-semibold text-accent">{formatUsd(saving)}/mo</p>
               <div className="mt-3 flex flex-wrap gap-[3px]" role="img" aria-label={`${Math.round((saving / report.currentMonthly) * 100)}% of today's bill`}>

@@ -1,6 +1,6 @@
 # Tests
 
-Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on every push to `main`. There are 67 tests in 14 files.
+Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on every push to `main`. There are 73 tests in 15 files.
 
 ## Cost engine (`src/lib/engine.test.ts`, 12 tests)
 
@@ -75,6 +75,13 @@ Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on e
 - a cheaper-model switch shows the real prices of the model it lands on
 - the savings stated in the working add up to the report's lever total
 - a lever that saved nothing shows no working
+
+## What-if and Markdown export (`src/lib/whatif.test.ts`, 6 tests)
+
+- scaling changes only the request volume
+- a factor of 1 reproduces the report, and costs and savings grow in proportion to volume
+- scaled volume never exceeds the schema's request ceiling
+- the Markdown has one row per line, states the assumptions, and keeps the commitment out of the range
 
 ## Lead endpoint (`src/app/api/lead/route.test.ts`, 3 tests)
 

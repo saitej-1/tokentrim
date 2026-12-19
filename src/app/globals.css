@@ -49,6 +49,77 @@ h1, h2, h3 { text-wrap: balance; }
   outline-offset: 2px;
 }
 
+/* Motion tokens. Easing and timing were measured on three reference sites and re-created here:
+   a long ease-out for entrances, a sharp ease-in-out for state changes, a small overshoot for hover. */
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-expo: cubic-bezier(0.65, 0.05, 0, 1);
+  --ease-spring: cubic-bezier(0.34, 1.25, 0.64, 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Scroll reveal. Content is visible without JavaScript; RevealRoot only hides what is below the fold. */
+  [data-reveal="pending"] {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  [data-reveal="in"] {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 0.7s var(--ease-out),
+      transform 0.7s var(--ease-out);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+  .lift {
+    transition:
+      transform 0.42s var(--ease-spring),
+      box-shadow 0.3s ease;
+  }
+  .lift:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 24px -12px rgba(29, 27, 23, 0.25);
+  }
+  .bar-grow {
+    transform-origin: left;
+    animation: bar-grow 1.1s var(--ease-out) both;
+    animation-delay: var(--d, 0ms);
+  }
+  @keyframes bar-grow {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  .pulse-dot {
+    animation: pulse-dot 1.6s ease-in-out infinite;
+  }
+  @keyframes pulse-dot {
+    50% {
+      opacity: 0.35;
+      transform: scale(1.5);
+    }
+  }
+  .caret {
+    animation: caret 1s steps(1) infinite;
+  }
+  @keyframes caret {
+    50% {
+      opacity: 0;
+    }
+  }
+  .marquee-track {
+    animation: marquee 45s linear infinite;
+  }
+  .marquee:hover .marquee-track {
+    animation-play-state: paused;
+  }
+  @keyframes marquee {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+}
+
 /* A dotted leader between a label and its number, like a receipt line. */
 .leader {
   flex: 1;

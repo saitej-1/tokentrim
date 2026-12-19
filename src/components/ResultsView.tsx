@@ -3,6 +3,7 @@
 import { MODELS, findModel } from "@/data/models";
 import { COMMITTED_DISCOUNT, ROUTING_EASY_SHARE, allModelPrices, type Lever, type LineResult } from "@/lib/engine";
 import { useMoney, CurrencyProvider } from "@/components/Currency";
+import { ReportTools } from "@/components/ReportTools";
 import { Working } from "@/components/Working";
 import { LEVERS, type LineReport, type WorkloadReport } from "@/lib/report";
 
@@ -56,8 +57,8 @@ function LeverChart({ report }: { report: WorkloadReport }) {
             <span>{LEVER_LABEL[l]}</span>
             <span className="h-3 rounded-full bg-paper" aria-hidden="true">
               <span
-                className="block h-3 rounded-full bg-accent"
-                style={{ width: `${(report.byLever[l] / max) * 100}%` }}
+                className="bar-grow block h-3 rounded-full bg-accent"
+                style={{ width: `${(report.byLever[l] / max) * 100}%`, "--d": `${LEVERS.indexOf(l) * 120}ms` } as React.CSSProperties}
               />
             </span>
             <span className="text-right font-mono">{fmt(report.byLever[l])}/mo</span>
@@ -206,6 +207,7 @@ function ResultsBody({ report }: { report: WorkloadReport }) {
       )}
 
       <LeverChart report={report} />
+      <ReportTools report={report} />
 
       <section aria-labelledby="lines-h" className="space-y-4">
         <h3 id="lines-h" className="font-display text-xl font-semibold">

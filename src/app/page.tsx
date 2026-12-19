@@ -3,10 +3,28 @@ import { EXAMPLE_LINES } from "@/data/example";
 import { analyseWorkload, formatUsd, formatUsdRange } from "@/lib/report";
 import { ProofCards } from "@/components/ProofCards";
 import { Hero } from "@/components/hero/Hero";
-import { CalculatorSection, Faq, HowItWorks, SiteFooter } from "@/components/Sections";
+import { CalculatorSection, Faq, SiteFooter } from "@/components/Sections";
+import { FactsMarquee } from "@/components/FactsMarquee";
+import { HowStory, type StoryData } from "@/components/HowStory";
+import { RevealRoot } from "@/components/RevealRoot";
 
 // The receipt in the hero is computed by the real engine from the example workload, not typed in.
 const example = analyseWorkload(EXAMPLE_LINES.map((e) => e.line));
+
+// The scroll story shows the same example: its text, the first line's fields, and the real range.
+const first = EXAMPLE_LINES[0].line;
+const story: StoryData = {
+  sample: "We run a support bot on GPT-4-class models, about 40k chats a month, long system prompt, and a nightly job that tags 200k tickets.",
+  fields: [
+    { label: "Model today", value: first.modelId, guessed: false },
+    { label: "Requests a month", value: first.requestsPerMonth.toLocaleString("en-US"), guessed: false },
+    { label: "Input tokens", value: first.inputTokens.toLocaleString("en-US"), guessed: true },
+    { label: "Output tokens", value: first.outputTokens.toLocaleString("en-US"), guessed: true },
+    { label: "Input that repeats", value: `${Math.round(first.cachedPrefixShare * 100)}%`, guessed: true },
+  ],
+  range: formatUsdRange(example.savingsLow * 12, example.savingsHigh * 12),
+  share: example.savingsHigh / example.currentMonthly,
+};
 
 export default function Home() {
   const receipt = (
@@ -35,9 +53,11 @@ export default function Home() {
 
   return (
     <>
+      <RevealRoot />
       <Hero receipt={receipt} />
+      <FactsMarquee />
       <main id="main">
-        <HowItWorks />
+        <HowStory data={story} />
         <ProofCards report={example} />
         <CalculatorSection>
           <CalculatorLoader />
