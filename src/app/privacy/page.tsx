@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: "Privacy | Tokentrim" };
 
 export default function Page() {
   return (
-    <main className="mx-auto max-w-2xl px-5 py-20">
+    <main id="main" className="mx-auto max-w-2xl px-5 py-20">
       <h1 className="font-display text-3xl font-semibold">Privacy, in plain words</h1>
       <ul className="mt-6 list-disc space-y-3 pl-5">
         <li><strong>What you type in the form stays in your browser.</strong> We do not save it.</li>

@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Email confirmation", robots: { index
 export default async function Verified({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   const ok = (await searchParams).status === "ok";
   return (
-    <main className="mx-auto max-w-xl px-5 py-24">
+    <main id="main" className="mx-auto max-w-xl px-5 py-24">
       <h1 className="font-display text-3xl font-semibold">{ok ? "Email confirmed" : "That link did not work"}</h1>
       <p className="mt-3 text-muted">
         {ok

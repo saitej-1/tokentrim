@@ -8,7 +8,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
   const { t } = await searchParams;
   const token = typeof t === "string" && /^[a-f0-9]{64}$/.test(t) ? t : undefined;
   return (
-    <main className="mx-auto max-w-xl px-5 py-20">
+    <main id="main" className="mx-auto max-w-xl px-5 py-20">
       <h1 className="font-display text-3xl font-semibold">Delete my data</h1>
       <p className="mt-3 text-muted">
         {token

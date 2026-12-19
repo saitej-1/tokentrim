@@ -34,7 +34,7 @@ export default async function SharedReport({ params }: Props) {
   const report = analyseWorkload(lines);
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-5 py-10">
+    <main id="main" className="mx-auto w-full max-w-5xl px-5 py-10">
       <p className="font-display text-lg font-semibold">
         <Link href="/">Tokentrim</Link>
       </p>
@@ -42,6 +42,7 @@ export default async function SharedReport({ params }: Props) {
       <p className="mt-2 text-sm text-muted">
         Shared publicly. It shows models, volumes and savings only: no email, no company name.
       </p>
+      <h2 className="sr-only">Results</h2>
       <div className="mt-8">
         <ResultsView report={report} />
       </div>
@@ -52,6 +53,6 @@ export default async function SharedReport({ params }: Props) {
           Trim my bill
         </Link>
       </div>
-    </div>
+    </main>
   );
 }

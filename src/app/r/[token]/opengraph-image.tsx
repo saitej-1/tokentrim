@@ -43,7 +43,7 @@ export default async function Image({ params }: { params: Promise<{ token: strin
           <div style={{ display: "flex", fontSize: 48, marginTop: 16 }}>{caption}</div>
           <div style={{ display: "flex", fontSize: 32, marginTop: 28, color: "#5f5b51" }}>{detail}</div>
         </div>
-        <div style={{ display: "flex", fontSize: 28, color: "#5f5b51" }}>Find out what your LLM bill should be.</div>
+        <div style={{ display: "flex", fontSize: 28, color: "#5f5b51" }}>Find out if you are overpaying for AI.</div>
       </div>
     ),
     { ...size },
