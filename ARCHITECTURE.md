@@ -46,3 +46,7 @@ Next.js on Vercel gives server routes, a dynamic OG image and a free deployment 
 | Intake called directly | Cache identical descriptions by hash; consider batching low-priority work |
 
 The first things that would break are the in-memory limits (they reset on every cold start) and the lack of lead de-duplication. Neither is a cost problem. The engine is arithmetic and scales with the CDN.
+
+## Personal data
+
+The only personal data stored is what a visitor types into the lead form: email, and optionally company, role and a spend band. Purpose: send the report and, if they ticked the box or the savings are large, follow up about Meterline. Stored in one Supabase table that the browser cannot read (row-level security on, no policies). Retention: delete leads after 12 months unless the person became a customer. Deletion on request: delete the row by email. Both are manual today (TODO: set the 12-month reminder and add a one-line delete query to `supabase/schema.sql` comments). Nothing is sent to analytics, and shared report links never contain personal data.
