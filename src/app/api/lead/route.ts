@@ -1,0 +1,94 @@
+import { clientIp, rateLimit } from "@/lib/guard";
+import { analyseWorkload } from "@/lib/report";
+import { LeadSchema } from "@/lib/schema";
+import { decodeWorkload } from "@/lib/share";
+
+const fail = (error: string, status: number) => Response.json({ error }, { status });
+
+async function storeLead(row: Record<string, unknown>): Promise<"ok" | "unconfigured" | "failed"> {
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) return "unconfigured";
+  try {
+    const res = await fetch(`${url}/rest/v1/leads`, {
+      method: "POST",
+      headers: {
+        apikey: key,
+        authorization: `Bearer ${key}`,
+        "content-type": "application/json",
+        prefer: "return=minimal",
+      },
+      body: JSON.stringify(row),
+      signal: AbortSignal.timeout(8000),
+    });
+    return res.ok ? "ok" : "failed";
+  } catch {
+    return "failed";
+  }
+}
+
+async function sendReportEmail(to: string, link: string, kind: string): Promise<"sent" | "skipped" | "failed"> {
+  const key = process.env.RESEND_API_KEY;
+  if (!key) return "skipped";
+  const subject = kind === "price-alert" ? "You are on the Tokentrim price-drop list" : "Your Tokentrim savings report";
+  const html =
+    kind === "price-alert"
+      ? `<p>We will email you when prices change for your stack.</p><p>Your report: <a href="${link}">${link}</a></p>`
+      : `<p>Here is your LLM cost report. The link is public, so share it freely.</p><p><a href="${link}">${link}</a></p>`;
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+      body: JSON.stringify({ from: process.env.RESEND_FROM ?? "Tokentrim <onboarding@resend.dev>", to, subject, html }),
+      signal: AbortSignal.timeout(8000),
+    });
+    return res.ok ? "sent" : "failed";
+  } catch {
+    return "failed";
+  }
+}
+
+export async function POST(req: Request) {
+  if (!rateLimit(`lead:${clientIp(req)}`, 5, 60 * 60_000)) {
+    return fail("Too many sign-ups from this connection. Try again later.", 429);
+  }
+  const raw = await req.text();
+  if (raw.length > 5000) return fail("Request too large.", 413);
+  let body: unknown;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    return fail("Invalid request.", 400);
+  }
+  const parsed = LeadSchema.safeParse(body);
+  if (!parsed.success) {
+    const emailProblem = parsed.error.issues.some((i) => i.path[0] === "email");
+    return fail(emailProblem ? "Please enter a valid email address." : "Invalid request.", 400);
+  }
+  const lead = parsed.data;
+
+  // Honeypot: bots fill the hidden field. Pretend it worked and store nothing.
+  if (lead.website) return Response.json({ saved: true, emailed: false });
+
+  const lines = decodeWorkload(lead.token);
+  if (!lines) return fail("That report link is not valid.", 400);
+  const report = analyseWorkload(lines);
+
+  const stored = await storeLead({
+    email: lead.email,
+    company: lead.company || null,
+    role: lead.role || null,
+    spend_band: lead.spendBand ?? null,
+    kind: lead.kind,
+    wants_call: lead.wantsCall ?? false,
+    report_token: lead.token,
+    monthly_savings: Math.round(report.monthlySavings * 100) / 100,
+  });
+  if (stored !== "ok") {
+    return fail("We could not save your details just now. Your report is still here, and its link works.", 503);
+  }
+
+  const origin = process.env.NEXT_PUBLIC_SITE_URL ?? new URL(req.url).origin;
+  const emailed = await sendReportEmail(lead.email, `${origin}/r/${lead.token}`, lead.kind);
+  return Response.json({ saved: true, emailed: emailed === "sent" });
+}
