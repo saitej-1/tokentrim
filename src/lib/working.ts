@@ -1,5 +1,5 @@
 import { findModel } from "@/data/models";
-import { COMMITTED_DISCOUNT, ROUTING_EASY_SHARE, type Lever, type LeverStep } from "./engine";
+import { COMMITTED_DISCOUNT, ROUTING_EASY_SHARE, trimCuts, type Lever, type LeverStep } from "./engine";
 import type { WorkloadReport } from "./report";
 
 const price = (x: number) => `$${Number(x.toPrecision(4))}`;
@@ -41,6 +41,17 @@ export function leverWorking(report: WorkloadReport, lever: Lever): WorkingRow[]
         out.push(`${Math.round(s.share * 100)}% on ${m.name}: ${price(m.input)} in / ${price(m.output)} out per 1M tokens.`);
       }
       out.push(`Assumes ${ROUTING_EASY_SHARE * 100}% of requests are easy enough for the light model.`);
+    } else if (lever === "trim") {
+      const cut = trimCuts(line);
+      const m = findModel(step.plan[0].modelId)!;
+      if (cut.input > 0) {
+        out.push(`Prompt: ${num(line.inputTokens)} -> ${num(Math.round(line.inputTokens * (1 - cut.input)))} tokens (${Math.round(cut.input * 100)}% fewer).`);
+      }
+      if (cut.output > 0) {
+        out.push(`Answer: ${num(line.outputTokens)} -> ${num(Math.round(line.outputTokens * (1 - cut.output)))} tokens (${Math.round(cut.output * 100)}% fewer).`);
+      }
+      out.push(`Priced at ${m.name}: ${price(m.input)} in / ${price(m.output)} out per 1M tokens.`);
+      out.push("Assumed cuts, well below published results. Answers are only shortened for chat, summarising and document Q&A.");
     } else if (lever === "caching") {
       for (const s of step.plan) {
         const m = findModel(s.modelId)!;

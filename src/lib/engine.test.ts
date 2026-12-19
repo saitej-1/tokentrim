@@ -46,16 +46,17 @@ describe("cost engine", () => {
   });
 
   it("credits caching using the provider's cache price", () => {
-    // 80% cached: input price = 0.2*2 + 0.8*0.2 = 0.56 -> 6.56 vs 8.00 plain
+    // Trim runs first: 1000 in -> 850, 500 out -> 400. Plain: (850*2 + 400*12)/1e3 = 6.50.
+    // 80% cached: input price = 0.2*2 + 0.8*0.2 = 0.56 -> (850*0.56 + 400*12)/1e3 = 5.276. Saving 1.224.
     const r = analyseLine({ ...base, cachedPrefixShare: 0.8 });
-    expect(step(r, "caching").saving).toBeCloseTo(1.44, 9);
+    expect(step(r, "caching").saving).toBeCloseTo(1.224, 9);
   });
 
   it("credits batch savings only on the share that can wait", () => {
     const all = analyseLine({ ...base, batchableShare: 1 });
-    expect(step(all, "batch").saving).toBeCloseTo(4.0, 9); // 50% of 8.00
+    expect(step(all, "batch").saving).toBeCloseTo(3.25, 9); // 50% of 6.50 (the cost left after trim)
     const half = analyseLine({ ...base, batchableShare: 0.5 });
-    expect(step(half, "batch").saving).toBeCloseTo(2.0, 9);
+    expect(step(half, "batch").saving).toBeCloseTo(1.625, 9);
   });
 
   it("does not double count: lever savings add up exactly to total savings", () => {
@@ -75,11 +76,12 @@ describe("cost engine", () => {
 
   it("credits caching on the recommended model, not the one we replaced", () => {
     // gpt-5.5 has a big cache discount, but we recommend Haiku 5.5 instead.
-    // Haiku: plain 0.35; cached input price = 0.1*0.1 + 0.9*0.01 = 0.019 -> 0.269; saving 0.081.
+    // Classification: only the prompt is trimmed (1000 -> 850 in). Haiku plain: (850*0.1 + 500*0.5)/1e3 = 0.335;
+    // cached input price = 0.1*0.1 + 0.9*0.01 = 0.019 -> 0.26615; saving 0.06885.
     // (Counting gpt-5.5's cache discount would give a far larger, false saving.)
     const r = analyseLine({ ...base, modelId: "gpt-5.5", task: "classification", quality: "good", cachedPrefixShare: 0.9 });
     expect(r.recommendation[0].modelId).toBe("claude-haiku-5.5");
-    expect(step(r, "caching").saving).toBeCloseTo(0.081, 9);
+    expect(step(r, "caching").saving).toBeCloseTo(0.06885, 9);
   });
 
   it("invents no savings for an already-efficient setup", () => {
@@ -87,6 +89,9 @@ describe("cost engine", () => {
     for (const lever of ["downgrade", "routing", "caching", "batch"]) {
       expect(step(r, lever).saving).toBe(0);
     }
+    // Only a tiny trim of the prompt remains: under a cent a month on the cheapest model.
+    const withoutCommitment = r.steps.filter((s) => s.lever !== "committed").reduce((t, s) => t + s.saving, 0);
+    expect(withoutCommitment).toBeLessThan(0.01);
   });
 
   it("lists up to three rated options, cheapest first, none below the quality need", () => {
@@ -98,6 +103,33 @@ describe("cost engine", () => {
       expect(findModel(o.modelId)!.tier).toBeLessThanOrEqual(2);
       expect(o.tradeoff.length).toBeGreaterThan(0);
     }
+  });
+
+  describe("trim lever", () => {
+    // gpt-4o, frontier chat: no model change, so trim is the only thing moving the cost.
+    const t = { ...base, modelId: "gpt-4o" };
+
+    it("cuts 15% of the prompt and 20% of a prose answer, priced on the model in use", () => {
+      // plain: (1000*2.5 + 500*10)/1e3 = 7.50; trimmed: (850*2.5 + 400*10)/1e3 = 6.125
+      expect(step(analyseLine(t), "trim").saving).toBeCloseTo(1.375, 9);
+    });
+
+    it("leaves code answers alone and only trims the prompt", () => {
+      // trimmed: (850*2.5 + 500*10)/1e3 = 7.125
+      expect(step(analyseLine({ ...t, task: "code" }), "trim").saving).toBeCloseTo(0.375, 9);
+    });
+
+    it("does nothing for a short prompt and a short, non-prose answer", () => {
+      const r = analyseLine({ ...t, task: "classification", inputTokens: 300, outputTokens: 20 });
+      expect(step(r, "trim").saving).toBe(0);
+    });
+
+    it("is not applied twice: later levers see the trimmed token counts", () => {
+      const r = analyseLine({ ...t, cachedPrefixShare: 0.5 });
+      expect(step(r, "caching").costAfter).toBeLessThan(step(r, "trim").costAfter);
+      const sum = r.steps.reduce((x, s) => x + s.saving, 0);
+      expect(sum).toBeCloseTo(r.currentMonthly - r.optimisedMonthly, 9);
+    });
   });
 
   it("annual savings are twelve times monthly savings", () => {

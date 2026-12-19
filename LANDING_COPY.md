@@ -30,7 +30,7 @@ Remove it before real traffic. Never present it as a real person.
 
 **Is my data stored?** Your form stays in your browser. If you ask us to email a report, we store the email and details you type, and nothing else. Shared report links contain models and volumes only: no email, no company.
 
-**How accurate is this?** It is an estimate from published list prices, shown as a range. The low end assumes no routing and half the caching we model. The high end assumes every lever works. Caching ignores one-off cache write costs. Treat it as a strong first number, not an invoice.
+**How accurate is this?** It is an estimate from published list prices, shown as a range. The low end assumes no routing, no trimming and half the caching we model. The high end assumes every lever works. Caching ignores one-off cache write costs. Treat it as a strong first number, not an invoice.
 
 **Where do the prices come from?** From each provider's official pricing page, read on 15 December 2026. Every model, its source link and any caveat is listed in PRICING_SOURCES.md in the repository.
 

@@ -34,7 +34,7 @@ export function reportMarkdown(report: WorkloadReport): string {
   });
   out.push(
     "",
-    "Assumptions: list prices read from official provider pages on 15 December 2026; the low end assumes no routing and half the modelled caching; the high end assumes every lever works. This is an estimate, not a quote.",
+    "Assumptions: list prices read from official provider pages on 15 December 2026; the low end assumes no routing, no trimming and half the modelled caching; the high end assumes every lever works. This is an estimate, not a quote.",
   );
   return out.join("\n");
 }

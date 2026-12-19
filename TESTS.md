@@ -1,6 +1,6 @@
 # Tests
 
-Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on every push to `main`. There are 85 tests in 18 files.
+Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on every push to `main`. There are 89 tests in 18 files.
 
 ## Cost engine (`src/lib/engine.test.ts`, 12 tests)
 
@@ -90,6 +90,15 @@ Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on e
 - a valid token deletes its row, then every row for that email
 - a used or unknown link says so, and the "lost the email" form answers identically whether or not the address is held
 - the same-origin check allows this site and header-less clients and blocks other origins and `sec-fetch-site: cross-site`
+
+## Trim lever (`src/lib/engine.test.ts`, 4 tests)
+
+- cuts 15% of the prompt and 20% of a prose answer, priced on the model in use (hand-checked: $7.50 -> $6.125)
+- leaves code answers alone and trims only the prompt
+- does nothing for a short prompt with a short, non-prose answer
+- is not applied twice: caching and batch are measured on the trimmed token counts, and savings still add up exactly
+
+The caching and batch tests were re-derived by hand for the order downgrade, routing, trim, caching, batch, commitment.
 
 ## Live estimate (`src/lib/live.test.ts`, 4 tests)
 

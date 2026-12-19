@@ -23,7 +23,7 @@ export interface WorkloadLine {
   batchableShare: number;
 }
 
-export type Lever = "downgrade" | "routing" | "caching" | "batch" | "committed";
+export type Lever = "downgrade" | "routing" | "trim" | "caching" | "batch" | "committed";
 
 export interface LeverStep {
   lever: Lever;
@@ -47,6 +47,19 @@ export interface LineResult {
 export const COMMITTED_DISCOUNT = 0.2; // brief: Meterline gives a flat 20% off list price
 export const ROUTING_EASY_SHARE = 0.5; // half of requests are simple enough for a small model
 
+// Trim: send fewer tokens. Deliberately far below the published results (see LEVER_SOURCES.md).
+export const TRIM_INPUT_CUT = 0.15; // 15% fewer input tokens, only for prompts of 500+ tokens
+export const TRIM_OUTPUT_CUT = 0.2; // 20% fewer output tokens, only where answers are prose
+const TRIM_OUTPUT_TASKS: Task[] = ["chat", "summarisation", "rag"];
+
+/** The share of tokens that trimming removes for this line. Zero where trimming would risk the result. */
+export function trimCuts(line: WorkloadLine): { input: number; output: number } {
+  return {
+    input: line.inputTokens >= 500 ? TRIM_INPUT_CUT : 0,
+    output: TRIM_OUTPUT_TASKS.includes(line.task) && line.outputTokens >= 100 ? TRIM_OUTPUT_CUT : 0,
+  };
+}
+
 // Minimum tier per task for "good enough". Evidence and judgment calls: MODEL_TIERS.md.
 const MIN_TIER_GOOD: Record<Task, Tier> = {
   classification: 3,
@@ -69,12 +82,13 @@ interface Slice {
 }
 
 interface Opts {
+  trim: boolean;
   cache: boolean;
   batch: boolean;
   committed: boolean;
 }
 
-const PLAIN: Opts = { cache: false, batch: false, committed: false };
+const PLAIN: Opts = { trim: false, cache: false, batch: false, committed: false };
 
 /** A model can only be recommended if the line's prompt fits its input limit. */
 export function fitsContext(m: Model, line: WorkloadLine): boolean {
@@ -86,7 +100,10 @@ function perRequest(m: Model, line: WorkloadLine, o: Opts): number {
   const canCache = o.cache && m.cachedInput !== undefined && m.cachedInput < m.input;
   const cachedShare = canCache ? line.cachedPrefixShare : 0;
   const inputPrice = (1 - cachedShare) * m.input + cachedShare * (m.cachedInput ?? m.input);
-  const base = (line.inputTokens * inputPrice + line.outputTokens * m.output) / 1e6;
+  const cut = o.trim ? trimCuts(line) : { input: 0, output: 0 };
+  const inTokens = line.inputTokens * (1 - cut.input);
+  const outTokens = line.outputTokens * (1 - cut.output);
+  const base = (inTokens * inputPrice + outTokens * m.output) / 1e6;
   const batchOff = o.batch ? line.batchableShare * m.batchDiscount : 0;
   return base * (1 - batchOff);
 }
@@ -102,7 +119,7 @@ function monthlyCost(plan: Slice[], line: WorkloadLine, o: Opts): number {
 /**
  * Levers run in a fixed order, and each lever's saving is measured on the cost left by the
  * levers before it, so savings can never be counted twice:
- *   1 downgrade -> 2 routing -> 3 caching -> 4 batch -> 5 committed capacity.
+ *   1 downgrade -> 2 routing -> 3 trim -> 4 caching -> 5 batch -> 6 committed capacity.
  * Model changes come first, so caching/batch are only credited on the model we recommend
  * (not on one we just replaced), and the 20% commit discount applies to what is left.
  */
@@ -160,14 +177,17 @@ export function analyseLine(line: WorkloadLine): LineResult {
     steps.push({ lever: "routing", saving: 0, costAfter: running, note: "Not applicable.", plan: toIds(plan) });
   }
 
-  // 3. Caching: only on the models in the final plan.
+  // 3. Trim: fewer tokens through tighter prompts and shorter answers, priced on the final model mix.
+  record("trim", plan, { ...opts, trim: true }, "Trim wasted words from prompts and cap answer length.");
+
+  // 4. Caching: only on the models in the final plan.
   // shortcut: assumes a high cache hit rate and ignores the one-off cache-write premium.
   record("caching", plan, { ...opts, cache: true }, "Cache the repeated prefix.");
 
-  // 4. Batch.
+  // 5. Batch.
   record("batch", plan, { ...opts, batch: true }, "Batch the requests that can wait.");
 
-  // 5. Committed capacity.
+  // 6. Committed capacity.
   record("committed", plan, { ...opts, committed: true }, `Meterline commit, flat ${COMMITTED_DISCOUNT * 100}% off.`);
 
   return {

@@ -8,7 +8,7 @@ import {
   type WorkloadLine,
 } from "./engine";
 
-export const LEVERS: Lever[] = ["downgrade", "routing", "caching", "batch", "committed"];
+export const LEVERS: Lever[] = ["downgrade", "routing", "trim", "caching", "batch", "committed"];
 
 // From the brief: over $1,000/month of savings is worth a call; under $50 we say so honestly.
 export const HIGH_SAVINGS_MONTHLY = 1000;
@@ -30,7 +30,7 @@ export interface WorkloadReport {
   monthlySavings: number;
   annualSavings: number;
   byLever: Record<Lever, number>;
-  /** Monthly savings if routing never fires and only half the modelled caching happens. No commitment. */
+  /** Monthly savings if routing and trimming never happen and only half the modelled caching does. No commitment. */
   savingsLow: number;
   /** Monthly savings if every lever works as modelled. No commitment. */
   savingsHigh: number;
@@ -53,7 +53,7 @@ export function analyseWorkload(lines: WorkloadLine[]): WorkloadReport {
     ]),
   ) as Record<Lever, number>;
   const monthlySavings = sum((r) => r.monthlySavings);
-  const savingsHigh = byLever.downgrade + byLever.routing + byLever.caching + byLever.batch;
+  const savingsHigh = byLever.downgrade + byLever.routing + byLever.trim + byLever.caching + byLever.batch;
   const savingsLow = byLever.downgrade + byLever.caching * 0.5 + byLever.batch;
   return {
     lines: reports,

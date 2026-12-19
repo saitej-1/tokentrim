@@ -6,7 +6,7 @@ export const FAQ = [
   },
   {
     q: "How accurate is this?",
-    a: "It is an estimate from published list prices, shown as a range. The low end assumes no routing and half the caching we model. The high end assumes every lever works. Caching ignores one-off cache write costs. Treat it as a strong first number, not an invoice.",
+    a: "It is an estimate from published list prices, shown as a range. The low end assumes no routing, no trimming and half the caching we model. The high end assumes every lever works. Caching ignores one-off cache write costs. Treat it as a strong first number, not an invoice.",
   },
   {
     q: "Where do the prices come from?",

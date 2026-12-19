@@ -11,6 +11,7 @@ import { LEVERS, type LineReport, type WorkloadReport } from "@/lib/report";
 const LEVER_LABEL: Record<Lever, string> = {
   downgrade: "Switch to a cheaper AI model",
   routing: "Send easy jobs to a cheaper model",
+  trim: "Trim wasted words (shorter prompts and answers)",
   caching: "Reuse text you repeat",
   batch: "Run non-urgent work overnight",
   committed: `Optional: promise a minimum spend (${COMMITTED_DISCOUNT * 100}% off)`,
@@ -196,7 +197,7 @@ function ResultsBody({ report }: { report: WorkloadReport }) {
       </div>
 
       <p className="text-xs text-muted">
-        The low end assumes no routing and only half the caching we model. The high end assumes every lever works as
+        The low end assumes no routing, no trimming and only half the caching we model. The high end assumes every lever works as
         modelled. Neither includes the optional commitment, which is shown separately because it needs a spend promise.
       </p>
 
