@@ -30,9 +30,14 @@ export function TokenCounter({ onApply }: { onApply: (input: number, output: num
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="mt-3 block text-sm underline">
-        Not sure of the token counts? Count them from a sample
-      </button>
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+        <button type="button" onClick={() => setOpen(true)} className="text-sm underline">
+          Not sure of the token counts? Count them from a sample
+        </button>
+        <span className="rounded-full border border-line bg-paper px-2.5 py-0.5 text-xs text-muted">
+          <span aria-hidden="true">🔒 </span>Counted in your browser, never sent
+        </span>
+      </div>
     );
   }
 

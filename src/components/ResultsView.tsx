@@ -129,6 +129,10 @@ function LineCard({ lr, index }: { lr: LineReport; index: number }) {
 export function ResultsView({ report }: { report: WorkloadReport }) {
   return (
     <div className="space-y-5">
+      <p className="text-xs text-muted">
+        <span aria-hidden="true">✓ </span>Prices read from each provider’s official pricing page on{" "}
+        <time dateTime="2026-12-15">15 December 2026</time>. Sources are listed in the project repository.
+      </p>
       <div className="grid gap-3 sm:grid-cols-3">
         <Headline label="You spend today" value={`${formatUsd(report.currentMonthly)}/mo`} />
         <Headline
