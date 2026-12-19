@@ -18,6 +18,7 @@ flowchart LR
 
 1. The visitor types a description. The browser posts it to `/api/intake`. The route checks the per-IP rate limit, the length, the daily spend cap, then calls the model once. The reply is parsed as JSON and validated with a zod schema. Anything invalid is rejected with a message that sends the user to the manual form.
 2. The visitor sees an editable form. Fields the model guessed are marked "guessed" until edited. The form state is saved in `localStorage`.
+   Optionally, the visitor can paste a sample prompt and reply into the token counter, which counts them in the browser with a lazily loaded tokenizer and fills the token fields. Nothing pasted leaves the browser.
 3. "Trim my bill" runs the engine in the browser. No server call is needed, so the report is instant and works offline after load.
 4. The report encodes the workload into a URL token. `/r/[token]` decodes it, validates it with the same schema, and recomputes the report on the server. `opengraph-image.tsx` draws the share card from the same numbers.
 5. If the visitor leaves an email, `/api/lead` validates it, stores the row in Supabase with the service-role key (row-level security on, no policies, so the browser can never read leads), and sends a transactional email.

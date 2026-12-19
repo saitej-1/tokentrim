@@ -1,5 +1,6 @@
 "use client";
 
+import { TokenCounter } from "@/components/TokenCounter";
 import { useEffect, useState } from "react";
 import { EXAMPLE_DESCRIPTION, EXAMPLE_LINES } from "@/data/example";
 import { MODELS, type Provider } from "@/data/models";
@@ -156,6 +157,17 @@ function LineEditor({
           <input id={id("batch")} name="batch" autoComplete="off" spellCheck={false} className={cls("batchableShare")} inputMode="numeric" value={line.batchPct} onChange={(e) => set("batchPct", e.target.value, "batchableShare")} />
         </div>
       </div>
+      <TokenCounter
+        onApply={(i, o) =>
+          onChange({
+            ...line,
+            // Only overwrite what was actually counted; an empty box must not zero the other field.
+            input: i > 0 ? String(i) : line.input,
+            output: o > 0 ? String(o) : line.output,
+            inferred: line.inferred.filter((f) => !(f === "inputTokens" && i > 0) && !(f === "outputTokens" && o > 0)),
+          })
+        }
+      />
       {canRemove && (
         <button type="button" onClick={onRemove} className="mt-3 text-sm text-muted underline">
           Remove this line
