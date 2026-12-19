@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MODELS, findModel } from "@/data/models";
-import { analyseLine, fitsContext, topOptions, type WorkloadLine } from "./engine";
+import { allModelPrices, analyseLine, fitsContext, topOptions, type WorkloadLine } from "./engine";
 
 const line = (o: Partial<WorkloadLine> = {}): WorkloadLine => ({
   modelId: "gpt-4o", requestsPerMonth: 10000, inputTokens: 5000, outputTokens: 300,
@@ -27,5 +27,15 @@ describe("context window", () => {
         if (m.id !== l.modelId) expect(fitsContext(m, l)).toBe(true);
       }
     }
+  });
+});
+
+describe("allModelPrices", () => {
+  it("lists every model once, cheapest first, with the current model's plain cost matching the engine", () => {
+    const l = line();
+    const rows = allModelPrices(l);
+    expect(rows).toHaveLength(MODELS.length);
+    expect(rows.map((r) => r.monthly)).toEqual([...rows.map((r) => r.monthly)].sort((a, b) => a - b));
+    expect(rows.find((r) => r.modelId === l.modelId)!.monthly).toBeCloseTo(analyseLine(l).currentMonthly, 6);
   });
 });

@@ -188,6 +188,26 @@ export interface ModelOption {
 
 const TIER_NAME: Record<Tier, string> = { 1: "frontier", 2: "strong", 3: "light" };
 
+export interface ModelPrice {
+  modelId: string;
+  name: string;
+  tier?: Tier;
+  fits: boolean;
+  /** Plain list-price monthly cost for this line, with no levers applied. */
+  monthly: number;
+}
+
+/** Every priced model for a line, cheapest first. Unrated models are listed but never recommended. */
+export function allModelPrices(line: WorkloadLine): ModelPrice[] {
+  return MODELS.map((m) => ({
+    modelId: m.id,
+    name: m.name,
+    tier: m.tier,
+    fits: fitsContext(m, line),
+    monthly: monthlyCost([{ model: m, share: 1 }], line, PLAIN),
+  })).sort((a, b) => a.monthly - b.monthly);
+}
+
 /** The cheapest rated models that meet the line's quality need, with the trade-off for each. */
 export function topOptions(line: WorkloadLine, n = 3): ModelOption[] {
   const current = findModel(line.modelId);

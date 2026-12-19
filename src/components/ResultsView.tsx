@@ -1,7 +1,7 @@
 "use client";
 
-import { findModel } from "@/data/models";
-import { COMMITTED_DISCOUNT, ROUTING_EASY_SHARE, type Lever, type LineResult } from "@/lib/engine";
+import { MODELS, findModel } from "@/data/models";
+import { COMMITTED_DISCOUNT, ROUTING_EASY_SHARE, allModelPrices, type Lever, type LineResult } from "@/lib/engine";
 import { useMoney, CurrencyProvider } from "@/components/Currency";
 import { LEVERS, type LineReport, type WorkloadReport } from "@/lib/report";
 
@@ -127,6 +127,39 @@ function LineCard({ lr, index }: { lr: LineReport; index: number }) {
           </tbody>
         </table>
       </div>
+
+      <details className="mt-4 text-sm">
+        <summary className="cursor-pointer underline">Compare all {MODELS.length} priced models for this job</summary>
+        <p className="mt-2 text-xs text-muted">
+          List prices with no levers applied, cheapest first. “Unrated” models have no sourced quality tier, so we price
+          them but never recommend them.
+        </p>
+        <div className="mt-2 max-h-96 overflow-auto">
+          <table className="w-full min-w-[28rem] text-left">
+            <caption className="sr-only">Monthly cost of every priced model for this job</caption>
+            <thead className="sticky top-0 bg-card text-muted">
+              <tr>
+                <th scope="col" className="py-1 pr-3 font-medium">Model</th>
+                <th scope="col" className="py-1 pr-3 font-medium">Quality tier</th>
+                <th scope="col" className="py-1 pr-3 font-medium">Cost a month</th>
+                <th scope="col" className="py-1 font-medium">Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              {allModelPrices(line).map((p) => (
+                <tr key={p.modelId} className={`border-t border-line ${p.modelId === line.modelId ? "font-semibold" : ""}`}>
+                  <th scope="row" className="py-1.5 pr-3 font-medium">{p.name}</th>
+                  <td className="py-1.5 pr-3">{p.tier ?? "Unrated"}</td>
+                  <td className="py-1.5 pr-3 font-mono">{fmt(p.monthly)}</td>
+                  <td className="py-1.5 text-muted">
+                    {p.modelId === line.modelId ? "Your current model" : p.fits ? "" : "Prompt too long for this model"}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
     </article>
   );
 }
