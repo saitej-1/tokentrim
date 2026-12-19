@@ -36,6 +36,8 @@ No key is ever sent to the browser. The calculator never depends on any of them.
 4. **Share links hold the workload, not the report.** The URL encodes models and volumes only, so no email or company can ever appear in it, and no database is needed to render it. The trade-off: old links are recomputed with today's prices, and very large workloads make long URLs.
 5. **Abuse limits live in memory, with the provider's own spend limit as the real cap.** Per-IP rate limits and the $2/day cap are in-process, which is per serverless instance, not global. It was the smallest thing that works for a free tool. Set a spend limit on the API key too; `ARCHITECTURE.md` explains the change for 10,000 reports a day.
 
+Reports show a range, not a single number: the low end assumes no routing and half the modelled caching, the high end assumes every lever works, and the optional Meterline commitment is shown on its own so the vendor's lever never inflates the headline or decides what counts as a big lead. Workloads above $2,000,000 a month, or with values no model supports, are refused, so a hand-made link cannot display an absurd claim under the Tokentrim name.
+
 Also: `cacheComponents` is off in `next.config.ts` because it turned every awaited param outside `<Suspense>` into a build error, and open-weight prices come from DeepInfra because Groq and Together do not publish Llama prices.
 
 ## Documents

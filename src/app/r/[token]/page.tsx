@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ResultsView } from "@/components/ResultsView";
-import { analyseWorkload, formatUsd } from "@/lib/report";
+import { analyseWorkload, formatUsd, formatUsdRange } from "@/lib/report";
 import { decodeWorkload } from "@/lib/share";
 
 type Props = { params: Promise<{ token: string }> };
@@ -13,10 +13,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!lines) return { title: "Report not found" };
   const r = analyseWorkload(lines);
   const title =
-    r.monthlySavings >= 1
-      ? `Could save ${formatUsd(r.annualSavings)} a year on LLM costs`
+    r.savingsHigh >= 1
+      ? `Could save ${formatUsdRange(r.savingsLow * 12, r.savingsHigh * 12)} a year on LLM costs`
       : "An LLM cost report: already efficient";
-  const description = `From ${formatUsd(r.currentMonthly)} to ${formatUsd(r.optimisedMonthly)} a month. See what changes and why, with sources.`;
+  const description = `From ${formatUsd(r.currentMonthly)} to ${formatUsd(r.currentMonthly - r.savingsHigh)} a month at best. See what changes and why, with sources.`;
   return {
     title,
     description,

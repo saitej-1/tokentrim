@@ -1,6 +1,6 @@
 import { CalculatorLoader } from "@/components/CalculatorLoader";
 import { EXAMPLE_LINES } from "@/data/example";
-import { analyseWorkload, formatUsd } from "@/lib/report";
+import { analyseWorkload, formatUsd, formatUsdRange } from "@/lib/report";
 import { Hero } from "@/components/hero/Hero";
 import { CalculatorSection, Faq, HowItWorks, SiteFooter } from "@/components/Sections";
 
@@ -23,11 +23,11 @@ export default function Home() {
       <div className="flex items-end text-sm">
         <span>Trimmed</span>
         <span className="leader" />
-        <span className="font-mono">{formatUsd(example.optimisedMonthly)}/mo</span>
+        <span className="font-mono">{formatUsd(example.currentMonthly - example.savingsHigh)}/mo</span>
       </div>
       <div className="mt-3 border-t-2 border-ink pt-3">
         <p className="text-sm text-muted">Saved in a year</p>
-        <p className="font-mono text-4xl font-semibold text-accent">{formatUsd(example.annualSavings)}</p>
+        <p className="font-mono text-3xl font-semibold text-accent sm:text-4xl">{formatUsdRange(example.savingsLow * 12, example.savingsHigh * 12)}</p>
       </div>
     </aside>
   );

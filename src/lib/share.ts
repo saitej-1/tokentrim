@@ -1,4 +1,5 @@
 import type { WorkloadLine } from "./engine";
+import { withinSpendCap } from "./report";
 import { QUALITIES, TASKS, WorkloadSchema } from "./schema";
 
 // A report's public URL carries the workload itself, so no database is needed to share it and
@@ -50,7 +51,7 @@ export function decodeWorkload(token: string): WorkloadLine[] | null {
       };
     });
     const parsed = WorkloadSchema.safeParse(lines);
-    return parsed.success ? parsed.data : null;
+    return parsed.success && withinSpendCap(parsed.data) ? parsed.data : null;
   } catch {
     return null;
   }

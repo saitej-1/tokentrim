@@ -13,6 +13,9 @@ export const LEVERS: Lever[] = ["downgrade", "routing", "caching", "batch", "com
 export const HIGH_SAVINGS_MONTHLY = 1000;
 export const LOW_SAVINGS_MONTHLY = 50;
 
+// Above this, an estimate from a form is not credible and a shared link is more likely a fake.
+export const MAX_MONTHLY_SPEND_USD = 2_000_000;
+
 export interface LineReport {
   line: WorkloadLine;
   result: LineResult;
@@ -26,6 +29,12 @@ export interface WorkloadReport {
   monthlySavings: number;
   annualSavings: number;
   byLever: Record<Lever, number>;
+  /** Monthly savings if routing never fires and only half the modelled caching happens. No commitment. */
+  savingsLow: number;
+  /** Monthly savings if every lever works as modelled. No commitment. */
+  savingsHigh: number;
+  /** What the optional 20% commitment adds on top, shown separately. */
+  commitmentExtra: number;
   verdict: "high" | "medium" | "low";
 }
 
@@ -43,6 +52,8 @@ export function analyseWorkload(lines: WorkloadLine[]): WorkloadReport {
     ]),
   ) as Record<Lever, number>;
   const monthlySavings = sum((r) => r.monthlySavings);
+  const savingsHigh = byLever.downgrade + byLever.routing + byLever.caching + byLever.batch;
+  const savingsLow = byLever.downgrade + byLever.caching * 0.5 + byLever.batch;
   return {
     lines: reports,
     currentMonthly: sum((r) => r.currentMonthly),
@@ -50,13 +61,26 @@ export function analyseWorkload(lines: WorkloadLine[]): WorkloadReport {
     monthlySavings,
     annualSavings: monthlySavings * 12,
     byLever,
+    savingsLow,
+    savingsHigh,
+    commitmentExtra: byLever.committed,
+    // The commitment is the vendor's own lever, so it never decides whether a lead is "big".
     verdict:
-      monthlySavings > HIGH_SAVINGS_MONTHLY
+      savingsHigh > HIGH_SAVINGS_MONTHLY
         ? "high"
-        : monthlySavings < LOW_SAVINGS_MONTHLY
+        : savingsHigh < LOW_SAVINGS_MONTHLY
           ? "low"
           : "medium",
   };
+}
+
+export const withinSpendCap = (lines: WorkloadLine[]): boolean =>
+  analyseWorkload(lines).currentMonthly <= MAX_MONTHLY_SPEND_USD;
+
+export function formatUsdRange(low: number, high: number): string {
+  const a = formatUsd(low);
+  const b = formatUsd(high);
+  return a === b ? a : `${a}\u2013${b}`;
 }
 
 export function formatUsd(n: number): string {

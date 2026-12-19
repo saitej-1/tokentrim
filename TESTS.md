@@ -1,6 +1,6 @@
 # Tests
 
-Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on every push to `main`. There are 42 tests in 8 files.
+Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on every push to `main`. There are 48 tests in 9 files.
 
 ## Cost engine (`src/lib/engine.test.ts`, 12 tests)
 
@@ -32,6 +32,15 @@ Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on e
 - route: good model output returns validated lines
 - route: **model output that fails the schema returns 502 instead of being passed on**
 - route: a failed model call becomes a friendly 504
+
+## Credibility (`src/lib/credibility.test.ts`, 6 tests)
+
+- the low end of the savings range is below the high end, and neither includes the commitment
+- the commitment never turns a small saving into a "high" lead
+- a workload that would cost billions a month is over the spend cap
+- **a share link carrying that fake workload decodes to null, so the page returns 404**
+- values beyond what any model supports are rejected by the schema
+- a normal report still round-trips
 
 ## Lead endpoint (`src/app/api/lead/route.test.ts`, 3 tests)
 

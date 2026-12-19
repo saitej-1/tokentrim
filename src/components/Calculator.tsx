@@ -13,7 +13,7 @@ import {
   type FormLine,
 } from "@/lib/form";
 import { MAX_INTAKE_CHARS } from "@/lib/intake";
-import { analyseWorkload, type WorkloadReport } from "@/lib/report";
+import { MAX_MONTHLY_SPEND_USD, analyseWorkload, formatUsd, withinSpendCap, type WorkloadReport } from "@/lib/report";
 import { IntakeSchema, QUALITIES, TASKS, type LineField } from "@/lib/schema";
 import { encodeWorkload } from "@/lib/share";
 import { LeadForm } from "./LeadForm";
@@ -225,6 +225,11 @@ export default function Calculator() {
       return;
     }
     const valid = converted.flatMap((c) => (c.ok ? [c.line] : []));
+    if (!withinSpendCap(valid)) {
+      setError(`That is above ${formatUsd(MAX_MONTHLY_SPEND_USD)} a month, which is too large for a form-based estimate. Check the volumes, or ask us for a call.`);
+      setReport(null);
+      return;
+    }
     setError("");
     setReport({ data: analyseWorkload(valid), token: encodeWorkload(valid) });
     // The report mounts on the next render; wait one frame so there is something to scroll to.

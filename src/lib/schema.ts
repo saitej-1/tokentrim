@@ -20,9 +20,9 @@ export type LineField = (typeof LINE_FIELDS)[number];
 // output, share links and the lead endpoint, so nothing unchecked reaches the engine.
 export const LineSchema = z.object({
   modelId: z.string().refine((id) => findModel(id) !== undefined, "unknown model id"),
-  requestsPerMonth: z.number().min(0).max(10_000_000_000),
-  inputTokens: z.number().min(0).max(2_000_000),
-  outputTokens: z.number().min(0).max(1_000_000),
+  requestsPerMonth: z.number().min(0).max(1_000_000_000),
+  inputTokens: z.number().min(0).max(1_000_000),
+  outputTokens: z.number().min(0).max(128_000),
   task: z.enum(TASKS),
   quality: z.enum(QUALITIES),
   cachedPrefixShare: z.number().min(0).max(1),

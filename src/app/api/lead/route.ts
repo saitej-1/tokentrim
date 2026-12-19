@@ -82,7 +82,7 @@ export async function POST(req: Request) {
     kind: lead.kind,
     wants_call: lead.wantsCall ?? false,
     report_token: lead.token,
-    monthly_savings: Math.round(report.monthlySavings * 100) / 100,
+    monthly_savings: Math.round(report.savingsHigh * 100) / 100,
   });
   if (stored !== "ok") {
     return fail("We could not save your details just now. Your report is still here, and its link works.", 503);

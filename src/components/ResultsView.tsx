@@ -1,6 +1,6 @@
 import { findModel } from "@/data/models";
 import { COMMITTED_DISCOUNT, ROUTING_EASY_SHARE, type Lever, type LineResult } from "@/lib/engine";
-import { LEVERS, formatUsd, type LineReport, type WorkloadReport } from "@/lib/report";
+import { LEVERS, formatUsd, formatUsdRange, type LineReport, type WorkloadReport } from "@/lib/report";
 
 const LEVER_LABEL: Record<Lever, string> = {
   downgrade: "Cheaper model",
@@ -68,6 +68,9 @@ function LeverChart({ report }: { report: WorkloadReport }) {
 
 function LineCard({ lr, index }: { lr: LineReport; index: number }) {
   const { line, result, options } = lr;
+  // Line totals leave out the optional commitment, so they add up to the headline range's high end.
+  const commitment = result.steps.filter((x) => x.lever === "committed").reduce((t, x) => t + x.saving, 0);
+  const withoutCommitment = result.optimisedMonthly + commitment;
   return (
     <article className="rounded-2xl border border-line bg-card p-5">
       <h4 className="font-display text-lg font-semibold">
@@ -86,12 +89,12 @@ function LineCard({ lr, index }: { lr: LineReport; index: number }) {
           Recommended: <strong>{recommendationText(result, line.modelId)}</strong>
         </span>
         <span className="leader" />
-        <span className="font-mono">{formatUsd(result.optimisedMonthly)}/mo</span>
+        <span className="font-mono">{formatUsd(withoutCommitment)}/mo</span>
       </div>
       <div className="flex items-end text-sm font-semibold text-accent">
         <span>You save</span>
         <span className="leader" />
-        <span className="font-mono">{formatUsd(result.monthlySavings)}/mo</span>
+        <span className="font-mono">{formatUsd(result.monthlySavings - commitment)}/mo</span>
       </div>
       <p className="mt-2 text-sm text-muted">{reason(result)}</p>
 
@@ -128,21 +131,30 @@ export function ResultsView({ report }: { report: WorkloadReport }) {
     <div className="space-y-5">
       <div className="grid gap-3 sm:grid-cols-3">
         <Headline label="You spend today" value={`${formatUsd(report.currentMonthly)}/mo`} />
-        <Headline label="You could spend" value={`${formatUsd(report.optimisedMonthly)}/mo`} />
-        <Headline label="Savings a year" value={formatUsd(report.annualSavings)} tone="good" />
+        <Headline
+          label="Savings a year (range)"
+          value={formatUsdRange(report.savingsLow * 12, report.savingsHigh * 12)}
+          tone="good"
+        />
+        <Headline label="Optional commitment adds, up to" value={`${formatUsd(report.commitmentExtra * 12)} a year`} />
       </div>
+
+      <p className="text-xs text-muted">
+        The low end assumes no routing and only half the caching we model. The high end assumes every lever works as
+        modelled. Neither includes the optional commitment, which is shown separately because it needs a spend promise.
+      </p>
 
       {report.verdict === "low" && (
         <p className="rounded-2xl border border-warn bg-warn-soft p-4 text-sm">
           <strong>Honest answer: you are already close to efficient.</strong> We found about{" "}
-          {formatUsd(report.monthlySavings)} a month, so we will not invent more. The useful next step is to be told when
+          {formatUsd(report.savingsHigh)} a month at most, so we will not invent more. The useful next step is to be told when
           prices drop for your stack.
         </p>
       )}
       {report.verdict === "high" && (
         <p className="rounded-2xl border border-accent bg-accent-soft p-4 text-sm">
           <strong>Savings this large are worth a conversation.</strong> Meterline’s routing gateway and committed capacity
-          are built to capture more of the {formatUsd(report.monthlySavings)} a month. Ask for a call below.
+          are built to capture more of the up to {formatUsd(report.savingsHigh)} a month. Ask for a call below.
         </p>
       )}
 

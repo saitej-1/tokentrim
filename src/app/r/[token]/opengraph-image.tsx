@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { analyseWorkload, formatUsd } from "@/lib/report";
+import { analyseWorkload, formatUsd, formatUsdRange } from "@/lib/report";
 import { decodeWorkload } from "@/lib/share";
 
 export const alt = "An LLM cost savings report from Tokentrim";
@@ -13,15 +13,15 @@ export default async function Image({ params }: { params: Promise<{ token: strin
 
   const headline = !report
     ? "Report not found"
-    : report.monthlySavings >= 1
-      ? formatUsd(report.annualSavings)
+    : report.savingsHigh >= 1
+      ? formatUsdRange(report.savingsLow * 12, report.savingsHigh * 12)
       : "Already efficient";
   const caption = !report
     ? "Tokentrim"
-    : report.monthlySavings >= 1
-      ? "saved in a year on LLM costs"
+    : report.savingsHigh >= 1
+      ? "possible savings a year on LLM costs"
       : "no honest savings to find";
-  const detail = report ? `${formatUsd(report.currentMonthly)} a month  to  ${formatUsd(report.optimisedMonthly)} a month` : "";
+  const detail = report ? `${formatUsd(report.currentMonthly)} a month  to  ${formatUsd(report.currentMonthly - report.savingsHigh)} a month at best` : "";
 
   return new ImageResponse(
     (
@@ -39,7 +39,7 @@ export default async function Image({ params }: { params: Promise<{ token: strin
       >
         <div style={{ display: "flex", fontSize: 40, fontWeight: 700 }}>Tokentrim</div>
         <div style={{ display: "flex", flexDirection: "column" }}>
-          <div style={{ display: "flex", fontSize: 170, fontWeight: 700, color: "#0b6b4d", lineHeight: 1 }}>{headline}</div>
+          <div style={{ display: "flex", fontSize: 110, fontWeight: 700, color: "#0b6b4d", lineHeight: 1 }}>{headline}</div>
           <div style={{ display: "flex", fontSize: 48, marginTop: 16 }}>{caption}</div>
           <div style={{ display: "flex", fontSize: 32, marginTop: 28, color: "#5f5b51" }}>{detail}</div>
         </div>
