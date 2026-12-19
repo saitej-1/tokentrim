@@ -42,7 +42,8 @@ export async function POST(req: Request) {
       return fail(`The AI gave an answer we could not use (${parsed.error}) Use the form below.`, 502);
     }
     return Response.json({ lines: parsed.lines });
-  } catch {
+  } catch (e) {
+    console.error("intake failed:", e instanceof Error ? e.message : "unknown error");
     // The reservation stays charged: a failed call may still have cost money.
     return fail("The AI took too long or failed. Use the form below.", 504);
   }

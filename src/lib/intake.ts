@@ -95,7 +95,11 @@ async function callGemini(description: string, apiKey: string): Promise<{ text: 
     signal: AbortSignal.timeout(INTAKE_TIMEOUT_MS),
   });
   const cost = GEMINI_NOTIONAL_CALL_USD;
-  if (!res.ok) throw Object.assign(new Error(`Gemini returned ${res.status}`), { costUsd: cost });
+  if (!res.ok) {
+    // Google's error text names the bad field or the quota hit, and never echoes the key.
+    const detail = (await res.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 300);
+    throw Object.assign(new Error(`Gemini returned ${res.status}: ${detail}`), { costUsd: cost });
+  }
   const data = (await res.json()) as {
     candidates?: { finishReason?: string; content?: { parts?: { text?: string }[] } }[];
   };
