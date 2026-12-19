@@ -1,0 +1,181 @@
+import { findModel } from "@/data/models";
+import { COMMITTED_DISCOUNT, ROUTING_EASY_SHARE, type Lever, type LineResult } from "@/lib/engine";
+import { LEVERS, formatUsd, type LineReport, type WorkloadReport } from "@/lib/report";
+
+const LEVER_LABEL: Record<Lever, string> = {
+  downgrade: "Cheaper model",
+  routing: "Smart routing",
+  caching: "Prompt caching",
+  batch: "Batch pricing",
+  committed: `Meterline commitment (${COMMITTED_DISCOUNT * 100}% off)`,
+};
+
+const name = (id: string) => findModel(id)?.name ?? id;
+
+function recommendationText(r: LineResult, currentId: string): string {
+  if (r.recommendation.length === 1) {
+    return r.recommendation[0].modelId === currentId ? "Stay on your current model" : name(r.recommendation[0].modelId);
+  }
+  return r.recommendation.map((s) => `${Math.round(s.share * 100)}% ${name(s.modelId)}`).join(" + ");
+}
+
+function reason(r: LineResult): string {
+  const best = [...r.steps].sort((a, b) => b.saving - a.saving)[0];
+  if (!best || best.saving <= 0) return "Already efficient: none of our levers saves money on this line.";
+  return `Biggest saving: ${best.note.replace(/\.$/, "")}.`;
+}
+
+function Headline({ label, value, tone }: { label: string; value: string; tone?: "good" }) {
+  return (
+    <div className="rounded-2xl border border-line bg-card p-5">
+      <p className="text-sm text-muted">{label}</p>
+      <p
+        className={`mt-1 font-mono text-3xl font-semibold tracking-tight sm:text-4xl ${tone === "good" ? "text-accent" : ""}`}
+      >
+        {value}
+      </p>
+    </div>
+  );
+}
+
+function LeverChart({ report }: { report: WorkloadReport }) {
+  const max = Math.max(...LEVERS.map((l) => report.byLever[l]), 0.0001);
+  return (
+    <section aria-labelledby="chart-h" className="rounded-2xl border border-line bg-card p-5">
+      <h3 id="chart-h" className="font-display text-xl font-semibold">
+        Where the savings come from
+      </h3>
+      <ul className="mt-4 space-y-3">
+        {LEVERS.map((l) => (
+          <li key={l} className="grid grid-cols-[minmax(0,9rem)_1fr_6.5rem] items-center gap-3 text-sm sm:grid-cols-[13rem_1fr_7rem]">
+            <span>{LEVER_LABEL[l]}</span>
+            <span className="h-3 rounded-full bg-paper" aria-hidden="true">
+              <span
+                className="block h-3 rounded-full bg-accent"
+                style={{ width: `${(report.byLever[l] / max) * 100}%` }}
+              />
+            </span>
+            <span className="text-right font-mono">{formatUsd(report.byLever[l])}/mo</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-xs text-muted">
+        Levers are applied in this order. Each saving is measured after the one before it, so nothing is counted twice.
+      </p>
+    </section>
+  );
+}
+
+function LineCard({ lr, index }: { lr: LineReport; index: number }) {
+  const { line, result, options } = lr;
+  return (
+    <article className="rounded-2xl border border-line bg-card p-5">
+      <h4 className="font-display text-lg font-semibold">
+        Line {index + 1}: {name(line.modelId)}
+        <span className="ml-2 text-sm font-normal text-muted">
+          {line.requestsPerMonth.toLocaleString("en-US")} requests a month, {line.task}
+        </span>
+      </h4>
+      <div className="mt-3 flex items-end text-sm">
+        <span>Now</span>
+        <span className="leader" />
+        <span className="font-mono">{formatUsd(result.currentMonthly)}/mo</span>
+      </div>
+      <div className="flex items-end text-sm">
+        <span>
+          Recommended: <strong>{recommendationText(result, line.modelId)}</strong>
+        </span>
+        <span className="leader" />
+        <span className="font-mono">{formatUsd(result.optimisedMonthly)}/mo</span>
+      </div>
+      <div className="flex items-end text-sm font-semibold text-accent">
+        <span>You keep</span>
+        <span className="leader" />
+        <span className="font-mono">{formatUsd(result.monthlySavings)}/mo</span>
+      </div>
+      <p className="mt-2 text-sm text-muted">{reason(result)}</p>
+
+      <h5 className="mt-5 text-sm font-semibold">Top three model options for this job</h5>
+      <div className="mt-2 overflow-x-auto">
+        <table className="w-full min-w-[34rem] text-left text-sm">
+          <caption className="sr-only">Cheapest models that meet the quality this job needs</caption>
+          <thead className="text-muted">
+            <tr>
+              <th scope="col" className="py-1 pr-3 font-medium">Model</th>
+              <th scope="col" className="py-1 pr-3 font-medium">Tier</th>
+              <th scope="col" className="py-1 pr-3 font-medium">Cost a month</th>
+              <th scope="col" className="py-1 font-medium">Trade-off</th>
+            </tr>
+          </thead>
+          <tbody>
+            {options.map((o) => (
+              <tr key={o.modelId} className="border-t border-line align-top">
+                <th scope="row" className="py-2 pr-3 font-medium">{o.name}</th>
+                <td className="py-2 pr-3">{o.tier}</td>
+                <td className="py-2 pr-3 font-mono">{formatUsd(o.monthly)}</td>
+                <td className="py-2 text-muted">{o.tradeoff}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </article>
+  );
+}
+
+export function ResultsView({ report }: { report: WorkloadReport }) {
+  return (
+    <div className="space-y-5">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Headline label="You spend today" value={`${formatUsd(report.currentMonthly)}/mo`} />
+        <Headline label="You could spend" value={`${formatUsd(report.optimisedMonthly)}/mo`} />
+        <Headline label="Savings a year" value={formatUsd(report.annualSavings)} tone="good" />
+      </div>
+
+      {report.verdict === "low" && (
+        <p className="rounded-2xl border border-warn bg-warn-soft p-4 text-sm">
+          <strong>Honest answer: you are already close to efficient.</strong> We found about{" "}
+          {formatUsd(report.monthlySavings)} a month, so we will not invent more. The useful next step is to be told when
+          prices drop for your stack.
+        </p>
+      )}
+      {report.verdict === "high" && (
+        <p className="rounded-2xl border border-accent bg-accent-soft p-4 text-sm">
+          <strong>Savings this large are worth a conversation.</strong> Meterline’s routing gateway and committed capacity
+          are built to capture more of the {formatUsd(report.monthlySavings)} a month. Ask for a call below.
+        </p>
+      )}
+
+      <LeverChart report={report} />
+
+      <section aria-labelledby="lines-h" className="space-y-4">
+        <h3 id="lines-h" className="font-display text-xl font-semibold">
+          Line by line
+        </h3>
+        {report.lines.map((lr, i) => (
+          <LineCard key={i} lr={lr} index={i} />
+        ))}
+      </section>
+
+      <section aria-labelledby="assume-h" className="rounded-2xl border border-line bg-card p-5 text-sm">
+        <h3 id="assume-h" className="font-display text-lg font-semibold">
+          What we assumed
+        </h3>
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-muted">
+          <li>Prices come from each provider’s official pricing page, read on 15 December 2026.</li>
+          <li>Gemini 3.8 Flash uses its price from 1 January 2027, when it doubles.</li>
+          <li>
+            Order of levers: cheaper model, then routing, then caching, then batch, then a flat {COMMITTED_DISCOUNT * 100}% Meterline
+            commitment discount.
+          </li>
+          <li>
+            Routing assumes {ROUTING_EASY_SHARE * 100}% of requests are easy enough for the cheapest light model. That is an assumption,
+            not a measurement of your traffic. Routing is skipped for must-stay-frontier and agent jobs.
+          </li>
+          <li>Caching assumes a high hit rate and ignores the one-off cost of writing the cache.</li>
+          <li>Only models with a sourced quality tier are ever recommended. Quality is judged per task by tier, not per prompt.</li>
+        </ul>
+      </section>
+    </div>
+  );
+}

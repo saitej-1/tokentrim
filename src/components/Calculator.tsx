@@ -1,0 +1,351 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { EXAMPLE_DESCRIPTION, EXAMPLE_LINES } from "@/data/example";
+import { MODELS, type Provider } from "@/data/models";
+import {
+  MAX_LINES,
+  blankLine,
+  fromIntakeLine,
+  fromWorkloadLine,
+  isFormLine,
+  toWorkloadLine,
+  type FormLine,
+} from "@/lib/form";
+import { MAX_INTAKE_CHARS } from "@/lib/intake";
+import { analyseWorkload, type WorkloadReport } from "@/lib/report";
+import { IntakeSchema, QUALITIES, TASKS, type LineField } from "@/lib/schema";
+import { encodeWorkload } from "@/lib/share";
+import { LeadForm } from "./LeadForm";
+import { ResultsView } from "./ResultsView";
+
+const STORAGE_KEY = "tokentrim:v1";
+
+const PROVIDER_LABEL: Record<Provider, string> = {
+  anthropic: "Anthropic",
+  openai: "OpenAI",
+  google: "Google",
+  mistral: "Mistral",
+  deepseek: "DeepSeek",
+  "open-weight": "Open-weight (DeepInfra)",
+};
+
+const TASK_LABEL: Record<(typeof TASKS)[number], string> = {
+  chat: "Chat assistant",
+  classification: "Classification or extraction",
+  summarisation: "Summarisation",
+  code: "Code generation",
+  rag: "RAG or Q&A over documents",
+  agentic: "Agent or multi-step",
+};
+
+const QUALITY_LABEL: Record<(typeof QUALITIES)[number], string> = {
+  frontier: "Must stay frontier",
+  good: "Good enough is fine",
+  cheapest: "Cheapest that works",
+};
+
+interface Saved {
+  lines: FormLine[];
+  text: string;
+}
+
+// Form state survives a reload. Saved data is checked before it is trusted.
+function load(): Saved | null {
+  try {
+    const d = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
+    if (d?.v !== 1 || !Array.isArray(d.lines) || d.lines.length < 1 || d.lines.length > MAX_LINES) return null;
+    if (!d.lines.every(isFormLine) || typeof d.text !== "string") return null;
+    return { lines: d.lines, text: d.text.slice(0, MAX_INTAKE_CHARS) };
+  } catch {
+    return null;
+  }
+}
+
+type Intake = { state: "idle" | "loading" | "ok" } | { state: "failed"; message: string };
+
+const input = "mt-1 w-full rounded-lg border border-line bg-paper px-3 py-2";
+
+function Label({ id, guessed, children }: { id: string; guessed: boolean; children: string }) {
+  return (
+    <label htmlFor={id} className="text-sm">
+      {children}
+      {guessed && <span className="ml-2 rounded bg-warn-soft px-1.5 py-0.5 text-xs font-medium text-warn">guessed</span>}
+    </label>
+  );
+}
+
+function LineEditor({
+  line,
+  index,
+  canRemove,
+  onChange,
+  onRemove,
+}: {
+  line: FormLine;
+  index: number;
+  canRemove: boolean;
+  onChange: (next: FormLine) => void;
+  onRemove: () => void;
+}) {
+  const guessed = (f: LineField) => line.inferred.includes(f);
+  // Editing a guessed field confirms it, so it stops being marked as a guess.
+  const set = <K extends keyof FormLine>(key: K, value: FormLine[K], field: LineField) =>
+    onChange({ ...line, [key]: value, inferred: line.inferred.filter((f) => f !== field) });
+
+  const cls = (f: LineField) => `${input} ${guessed(f) ? "border-warn bg-warn-soft" : ""}`;
+  const id = (n: string) => `${n}-${line.id}`;
+
+  const providers = Object.keys(PROVIDER_LABEL) as Provider[];
+
+  return (
+    <fieldset className="rounded-2xl border border-line bg-card p-5">
+      <legend className="px-2 font-display text-lg font-semibold">
+        Line {index + 1}
+        {line.label ? `: ${line.label}` : ""}
+      </legend>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="sm:col-span-2">
+          <Label id={id("model")} guessed={guessed("modelId")}>Model you use today</Label>
+          <select id={id("model")} className={cls("modelId")} value={line.modelId} onChange={(e) => set("modelId", e.target.value, "modelId")}>
+            {providers.map((p) => (
+              <optgroup key={p} label={PROVIDER_LABEL[p]}>
+                {MODELS.filter((m) => m.provider === p).map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </div>
+        <div>
+          <Label id={id("req")} guessed={guessed("requestsPerMonth")}>Requests per month</Label>
+          <input id={id("req")} className={cls("requestsPerMonth")} inputMode="numeric" value={line.requests} onChange={(e) => set("requests", e.target.value, "requestsPerMonth")} />
+        </div>
+        <div>
+          <Label id={id("task")} guessed={guessed("task")}>Task</Label>
+          <select id={id("task")} className={cls("task")} value={line.task} onChange={(e) => set("task", e.target.value as FormLine["task"], "task")}>
+            {TASKS.map((t) => (
+              <option key={t} value={t}>{TASK_LABEL[t]}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <Label id={id("in")} guessed={guessed("inputTokens")}>Input tokens per request</Label>
+          <input id={id("in")} className={cls("inputTokens")} inputMode="numeric" value={line.input} onChange={(e) => set("input", e.target.value, "inputTokens")} />
+        </div>
+        <div>
+          <Label id={id("out")} guessed={guessed("outputTokens")}>Output tokens per request</Label>
+          <input id={id("out")} className={cls("outputTokens")} inputMode="numeric" value={line.output} onChange={(e) => set("output", e.target.value, "outputTokens")} />
+        </div>
+        <div>
+          <Label id={id("quality")} guessed={guessed("quality")}>Quality needed</Label>
+          <select id={id("quality")} className={cls("quality")} value={line.quality} onChange={(e) => set("quality", e.target.value as FormLine["quality"], "quality")}>
+            {QUALITIES.map((q) => (
+              <option key={q} value={q}>{QUALITY_LABEL[q]}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <Label id={id("cache")} guessed={guessed("cachedPrefixShare")}>% of input that repeats</Label>
+          <input id={id("cache")} className={cls("cachedPrefixShare")} inputMode="numeric" value={line.cachePct} onChange={(e) => set("cachePct", e.target.value, "cachedPrefixShare")} />
+        </div>
+        <div>
+          <Label id={id("batch")} guessed={guessed("batchableShare")}>% of requests that can wait 24h</Label>
+          <input id={id("batch")} className={cls("batchableShare")} inputMode="numeric" value={line.batchPct} onChange={(e) => set("batchPct", e.target.value, "batchableShare")} />
+        </div>
+      </div>
+      {canRemove && (
+        <button type="button" onClick={onRemove} className="mt-3 text-sm text-muted underline">
+          Remove this line
+        </button>
+      )}
+    </fieldset>
+  );
+}
+
+export default function Calculator() {
+  const [initial] = useState(load);
+  const [lines, setLines] = useState<FormLine[]>(() => initial?.lines ?? [blankLine()]);
+  const [text, setText] = useState(initial?.text ?? "");
+  const [intake, setIntake] = useState<Intake>({ state: "idle" });
+  const [error, setError] = useState("");
+  const [report, setReport] = useState<{ data: WorkloadReport; token: string } | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ v: 1, lines, text }));
+    } catch {
+      // Private mode or full storage: the form still works, it just will not persist.
+    }
+  }, [lines, text]);
+
+  const edit = (next: FormLine[]) => {
+    setLines(next);
+    setReport(null);
+    setError("");
+  };
+
+  async function runIntake() {
+    setIntake({ state: "loading" });
+    try {
+      const res = await fetch("/api/intake", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ text }),
+      });
+      const body: unknown = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const msg = (body as { error?: string }).error;
+        setIntake({ state: "failed", message: msg ?? "AI intake failed. Use the form below." });
+        return;
+      }
+      // The server already checked this. Check again: the browser should not trust any reply.
+      const parsed = IntakeSchema.safeParse(body);
+      if (!parsed.success) {
+        setIntake({ state: "failed", message: "The AI gave an answer we could not use. Use the form below." });
+        return;
+      }
+      edit(parsed.data.lines.map(fromIntakeLine));
+      setIntake({ state: "ok" });
+    } catch {
+      setIntake({ state: "failed", message: "Could not reach AI intake. Use the form below." });
+    }
+  }
+
+  function calculate() {
+    const converted = lines.map(toWorkloadLine);
+    const bad = converted.findIndex((c) => !c.ok);
+    if (bad >= 0) {
+      const c = converted[bad];
+      setError(`Line ${bad + 1}: ${c.ok ? "" : c.error}`);
+      setReport(null);
+      return;
+    }
+    const valid = converted.flatMap((c) => (c.ok ? [c.line] : []));
+    setError("");
+    setReport({ data: analyseWorkload(valid), token: encodeWorkload(valid) });
+  }
+
+  const loadExample = () => {
+    setText(EXAMPLE_DESCRIPTION);
+    edit(EXAMPLE_LINES.map((e) => fromWorkloadLine(e.line, e.label)));
+    setIntake({ state: "idle" });
+  };
+
+  const shareUrl = report ? `${window.location.origin}/r/${report.token}` : "";
+
+  return (
+    <div className="space-y-8">
+      <section aria-labelledby="step1" className="rounded-2xl border border-line bg-card p-5">
+        <h2 id="step1" className="font-display text-xl font-semibold">
+          1. Describe your workload (optional)
+        </h2>
+        <p className="mt-1 text-sm text-muted">
+          Say it your way. AI turns it into the form below, and you check every number before anything is calculated.
+        </p>
+        <label htmlFor="describe" className="sr-only">Describe your LLM workload</label>
+        <textarea
+          id="describe"
+          rows={3}
+          maxLength={MAX_INTAKE_CHARS}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="We run a support bot on GPT-4-class models, about 40k chats a month, long system prompt, and a nightly job that tags 200k tickets."
+          className={`${input} mt-3`}
+        />
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={runIntake}
+            disabled={!text.trim() || intake.state === "loading"}
+            className="rounded-full bg-ink px-5 py-2 text-sm font-semibold text-paper disabled:opacity-50"
+          >
+            {intake.state === "loading" ? "Reading..." : "Fill the form for me"}
+          </button>
+          <button type="button" onClick={loadExample} className="text-sm underline">
+            Try the example
+          </button>
+          <span className="ml-auto text-xs text-muted">{text.length}/{MAX_INTAKE_CHARS}</span>
+        </div>
+        <div aria-live="polite">
+          {intake.state === "ok" && (
+            <p className="mt-3 rounded-lg bg-accent-soft p-3 text-sm">
+              Done. Values we had to guess are highlighted and marked guessed. Check them, then calculate.
+            </p>
+          )}
+          {intake.state === "failed" && (
+            <p className="mt-3 rounded-lg bg-warn-soft p-3 text-sm text-warn">{intake.message}</p>
+          )}
+        </div>
+      </section>
+
+      <section aria-labelledby="step2" className="space-y-4">
+        <h2 id="step2" className="font-display text-xl font-semibold">
+          2. Check the numbers
+        </h2>
+        <p className="text-sm text-muted">
+          Not sure of a token count? One token is about three-quarters of a word. Pick the closest model if yours is
+          missing.
+        </p>
+        {lines.map((l, i) => (
+          <LineEditor
+            key={l.id}
+            line={l}
+            index={i}
+            canRemove={lines.length > 1}
+            onChange={(next) => edit(lines.map((x) => (x.id === l.id ? next : x)))}
+            onRemove={() => edit(lines.filter((x) => x.id !== l.id))}
+          />
+        ))}
+        <div className="flex flex-wrap gap-4">
+          {lines.length < MAX_LINES && (
+            <button type="button" onClick={() => edit([...lines, blankLine()])} className="text-sm underline">
+              Add another line
+            </button>
+          )}
+        </div>
+        <div aria-live="polite">
+          {error && <p className="rounded-lg bg-warn-soft p-3 text-sm text-warn">{error}</p>}
+        </div>
+        <button
+          type="button"
+          onClick={calculate}
+          className="rounded-full bg-accent px-8 py-3 text-base font-semibold text-white"
+        >
+          Trim my bill
+        </button>
+      </section>
+
+      {report && (
+        <section aria-labelledby="step3" className="rise space-y-5">
+          <h2 id="step3" className="font-display text-2xl font-semibold">
+            3. Your report
+          </h2>
+          <ResultsView report={report.data} />
+          <div className="rounded-2xl border border-line bg-card p-5 text-sm">
+            <p className="font-semibold">Share this report</p>
+            <p className="mt-1 break-all font-mono text-xs text-muted">{shareUrl}</p>
+            <div className="mt-3 flex gap-4">
+              <button
+                type="button"
+                className="rounded-full border border-ink px-4 py-1.5"
+                onClick={() => {
+                  void navigator.clipboard.writeText(shareUrl).then(() => setCopied(true));
+                }}
+              >
+                {copied ? "Copied" : "Copy link"}
+              </button>
+              <a className="underline" href={`/r/${report.token}`}>
+                Open public page
+              </a>
+            </div>
+          </div>
+          <LeadForm token={report.token} verdict={report.data.verdict} />
+        </section>
+      )}
+    </div>
+  );
+}
