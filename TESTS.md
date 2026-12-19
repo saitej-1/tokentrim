@@ -1,0 +1,45 @@
+# Tests
+
+Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on every push to `main`. There are 39 tests in 7 files.
+
+## Cost engine (`src/lib/engine.test.ts`, 12 tests)
+
+- computes current monthly cost from per-token prices
+- rejects an unknown model
+- downgrades a simple task to the cheapest model that meets the tier
+- never recommends an unrated model
+- never recommends below frontier when the user says must stay frontier
+- credits caching using the provider's cache price
+- credits caching on the recommended model, not the one we replaced
+- credits batch savings only on the share that can wait
+- **does not double count: lever savings add up exactly to total savings**
+- invents no savings for an already-efficient setup
+- lists up to three rated options, cheapest first, none below the quality need
+- annual savings are twelve times monthly savings
+
+## LLM output validation (`src/lib/intake.test.ts`, 8 tests; `src/app/api/intake/route.test.ts`, 5 tests)
+
+- accepts valid JSON and keeps the inferred markers
+- accepts JSON wrapped in a code fence
+- rejects text that is not JSON
+- rejects a model id the model made up
+- rejects out-of-range numbers
+- rejects a missing field, an empty list and an unknown inferred name
+- lists every valid model id in the prompt
+- estimates a worst case far below the $5 daily limit for one call
+- route: empty and over-long input rejected before any model call
+- route: no API key falls back to 503 (manual form still works)
+- route: good model output returns validated lines
+- route: **model output that fails the schema returns 502 instead of being passed on**
+- route: a failed model call becomes a friendly 504
+
+## Share links, abuse limits, report, form
+
+- `share.test.ts` (3): round trip; garbage, tampered or oversized tokens decode to null; a token naming an unknown model is rejected
+- `guard.test.ts` (5): rate limit allows the limit then blocks then resets; keys counted separately; spend cap refuses a reservation past the cap; unused reservation is given back; new UTC day starts fresh
+- `report.test.ts` (3): lines and levers add up to the same total; big savings flagged high and an efficient setup low; money formatting keeps cents on small numbers
+- `form.test.ts` (3): typed text becomes a valid line with percents as shares; empty, negative and over-100% input gives a readable message; the example round-trips
+
+## Not tested automatically
+
+The real Anthropic call (costs money, needs a key), Supabase and Resend (need accounts), and visual layout. These were checked by hand: Lighthouse mobile on the production build scored Performance 100, Accessibility 100, Best Practices 100, SEO 100 on 19 December 2026.

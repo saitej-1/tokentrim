@@ -89,7 +89,7 @@ function LineCard({ lr, index }: { lr: LineReport; index: number }) {
         <span className="font-mono">{formatUsd(result.optimisedMonthly)}/mo</span>
       </div>
       <div className="flex items-end text-sm font-semibold text-accent">
-        <span>You keep</span>
+        <span>You save</span>
         <span className="leader" />
         <span className="font-mono">{formatUsd(result.monthlySavings)}/mo</span>
       </div>

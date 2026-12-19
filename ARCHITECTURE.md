@@ -1,0 +1,48 @@
+# Architecture
+
+```mermaid
+flowchart LR
+  U[Visitor browser] -->|prose, max 1000 chars| I[/api/intake/]
+  I -->|rate limit + spend cap| G[guard.ts]
+  I -->|messages.create| A[(Anthropic API)]
+  I -->|JSON checked by zod| U
+  U -->|edited form, localStorage| E[engine.ts + report.ts]
+  E --> R[Results view]
+  R -->|token = base64url workload| S[/r/token page + OG image/]
+  R -->|email, company| L[/api/lead/]
+  L --> DB[(Supabase leads)]
+  L --> M[Resend email]
+```
+
+## Data flow
+
+1. The visitor types a description. The browser posts it to `/api/intake`. The route checks the per-IP rate limit, the length, the daily spend cap, then calls the model once. The reply is parsed as JSON and validated with a zod schema. Anything invalid is rejected with a message that sends the user to the manual form.
+2. The visitor sees an editable form. Fields the model guessed are marked "guessed" until edited. The form state is saved in `localStorage`.
+3. "Trim my bill" runs the engine in the browser. No server call is needed, so the report is instant and works offline after load.
+4. The report encodes the workload into a URL token. `/r/[token]` decodes it, validates it with the same schema, and recomputes the report on the server. `opengraph-image.tsx` draws the share card from the same numbers.
+5. If the visitor leaves an email, `/api/lead` validates it, stores the row in Supabase with the service-role key (row-level security on, no policies, so the browser can never read leads), and sends a transactional email.
+
+## Why this stack
+
+Next.js on Vercel gives server routes, a dynamic OG image and a free deployment in one repo. The engine is TypeScript shared by browser and server, so a report and its share page cannot disagree. Supabase is a plain Postgres table behind one REST call. Resend is one HTTP call. There is no queue, cache or auth service because nothing needs one yet.
+
+## How LLM cost and latency are bounded
+
+- One model call per intake, no retries (`maxRetries: 0`), 15 second timeout, `max_tokens` 2048, low effort.
+- Input is capped at 1000 characters, so the prompt is a known size (about 1,000 tokens including instructions).
+- The worst-case cost of a call is added to a daily counter before the call is made, then corrected afterwards. When the counter passes `LLM_DAILY_CAP_USD` (default $2) intake switches itself off for the day and the form still works.
+- Per-IP limits: 5 intakes per 10 minutes, 5 lead submissions per hour. A hidden honeypot field catches simple bots.
+- At Haiku 5.5 prices an intake costs well under a tenth of a cent, so the cap is about thousands of calls, not tens.
+
+## What changes at 10,000 reports a day
+
+| Today | At 10,000 a day |
+|---|---|
+| In-memory rate limit and spend counter, per instance | Shared store (Upstash Redis or Vercel KV) so limits are global |
+| Provider spend limit is the true cap | Keep it, plus alert on 80% of the daily cap |
+| Report maths runs in the browser; share page recomputes on each view | Add edge caching on `/r/[token]` (content is a pure function of the token and the price table version) |
+| Price table is a TypeScript file | Versioned price table with a "prices checked on" date and a scheduled re-check |
+| Leads inserted synchronously | Insert, then send email from a queue with retry; dedupe by email and token |
+| Intake called directly | Cache identical descriptions by hash; consider batching low-priority work |
+
+The first things that would break are the in-memory limits (they reset on every cold start) and the lack of lead de-duplication. Neither is a cost problem. The engine is arithmetic and scales with the CDN.

@@ -1,36 +1,43 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Tokentrim
 
-## Getting Started
+Tokentrim tells a team what their LLM bill should be. They describe their workload in plain English, check the numbers, and get a sourced report: what they could save by switching models, routing, caching, batching and committing, with a shareable link.
 
-First, run the development server:
+**Live app:** TODO: paste the deployed URL here (Vercel) · **Demo video:** TODO: paste the video link here
+
+![Home page](docs/screenshots/home.png)
+![A shared report](docs/screenshots/shared-report.png)
+![The share card people see when the link is pasted](docs/screenshots/share-card.png)
+
+## Quick start
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # fill in what you have; every key is optional for local use
+npm run dev                  # http://localhost:3000
+npm run lint && npm run typecheck && npm test
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Variable | What it does | Without it |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | Powers the plain-English intake (server side only) | Intake says "not switched on" and the manual form still works |
+| `INTAKE_MODEL` | Model for intake, default `claude-haiku-5-5` | Default is used |
+| `LLM_DAILY_CAP_USD` | Hard daily spend cap for intake, default `2` | Default is used |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Lead storage (run `supabase/schema.sql` once) | Lead form returns a friendly error; reports still work |
+| `RESEND_API_KEY`, `RESEND_FROM` | Emails the report link | Lead is saved, no email sent |
+| `NEXT_PUBLIC_SITE_URL` | Absolute URL used in share cards | Falls back to localhost |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+No key is ever sent to the browser. The calculator never depends on any of them.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Decisions
 
-## Learn More
+1. **The engine is plain code, not an LLM.** Savings are arithmetic over a sourced price table, so the same input always gives the same answer and the numbers can be tested. The LLM only turns prose into form fields, and the user reviews them.
+2. **Levers run in a fixed order and each is measured on what the earlier ones left.** Downgrade, routing, caching, batch, then the 20% commitment. That is why savings add up exactly and nothing is counted twice. The cost is that the order shapes each lever's share of the total.
+3. **Only models with a sourced quality tier are ever recommended.** Tiers come from the Artificial Analysis index with written thresholds (`MODEL_TIERS.md`). 19 of the 32 priced models are unrated and can be a "current model" but never a recommendation. Fewer suggestions, but none unsupported.
+4. **Share links hold the workload, not the report.** The URL encodes models and volumes only, so no email or company can ever appear in it, and no database is needed to render it. The trade-off: old links are recomputed with today's prices, and very large workloads make long URLs.
+5. **Abuse limits live in memory, with the provider's own spend limit as the real cap.** Per-IP rate limits and the $2/day cap are in-process, which is per serverless instance, not global. It was the smallest thing that works for a free tool. Set a spend limit on the API key too; `ARCHITECTURE.md` explains the change for 10,000 reports a day.
 
-To learn more about Next.js, take a look at the following resources:
+Also: `cacheComponents` is off in `next.config.ts` because it turned every awaited param outside `<Suspense>` into a build error, and open-weight prices come from DeepInfra because Groq and Together do not publish Llama prices.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Documents
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+[ARCHITECTURE](ARCHITECTURE.md) · [BUILD_LOG](BUILD_LOG.md) · [RETRO](RETRO.md) · [TESTS](TESTS.md) · [PRICING_SOURCES](PRICING_SOURCES.md) · [MODEL_TIERS](MODEL_TIERS.md) · [PROMPTS](PROMPTS.md) · [GTM](GTM.md) · [UNIT_ECONOMICS](UNIT_ECONOMICS.md) · [CUSTOMER_CONVERSATIONS](CUSTOMER_CONVERSATIONS.md) · [LANDING_COPY](LANDING_COPY.md) · [METRICS](METRICS.md)
