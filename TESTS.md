@@ -1,6 +1,6 @@
 # Tests
 
-Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on every push to `main`. There are 89 tests in 18 files.
+Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on every push to `main`. There are 98 tests in 19 files.
 
 ## Cost engine (`src/lib/engine.test.ts`, 12 tests)
 
@@ -90,6 +90,14 @@ Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on e
 - a valid token deletes its row, then every row for that email
 - a used or unknown link says so, and the "lost the email" form answers identically whether or not the address is held
 - the same-origin check allows this site and header-less clients and blocks other origins and `sec-fetch-site: cross-site`
+
+## Built-in reader for short descriptions (`src/lib/localIntake.test.ts`, 9 tests)
+
+- "i use gpt 6.2 astra as a front end dev" gives `gpt-6.3-astra` (the only model with "astra"), Writing code, and one developer's volume, with the guesses marked
+- a model named exactly is not marked as guessed; a brand name alone (ChatGPT) gets a flagged default
+- the built-in example reads as two lines with the stated volumes; "nightly" marks work as batchable
+- per-day volumes become per-month, headcounts are multiplied by a stated per-person assumption, and "k", "million" and decimals like "2.5k" are understood
+- text with no model, job or number returns nothing; absurd volumes are capped to what the form accepts
 
 ## Trim lever (`src/lib/engine.test.ts`, 4 tests)
 

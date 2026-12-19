@@ -75,3 +75,7 @@ Known limits, unchanged: per-instance in-memory rate limits (use a shared store 
 ## Live estimate and caching
 
 The form shows a live savings estimate 400 ms after typing stops. It calls the same `analyseWorkload` as the report, in the browser, so there is no server cost and the two numbers always agree. Share pages (`/r/...`) and their preview images depend only on the link, so they are sent with `s-maxage=86400` and `stale-while-revalidate`: a CDN serves repeats without rendering again. Zod runs in `jitless` mode so the strict Content-Security-Policy (no `eval`) produces no browser warnings.
+
+## Intake without the AI
+
+`src/lib/localIntake.ts` reads short descriptions with rules, in the browser. It runs whenever AI intake is off, over its budget, rate-limited or returns something that fails validation, so "I use Claude as a developer" still fills the form. Models are matched by their distinctive words (a word found in one model identifies it; "gpt" does not), tasks by keywords, volumes by number-plus-noun with day/week/year converted to months. Anything it assumed is marked `inferred`, the same as AI output, and the result passes the same schema. Assumptions: one person is 40 requests a day for coding and 15 otherwise, over 22 working days.

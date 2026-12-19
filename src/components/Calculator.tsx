@@ -18,6 +18,7 @@ import { MAX_MONTHLY_SPEND_USD, analyseWorkload, formatUsd, formatUsdRange, with
 import { IntakeSchema, QUALITIES, TASKS, type LineField } from "@/lib/schema";
 import { encodeWorkload } from "@/lib/share";
 import { liveEstimate } from "@/lib/live";
+import { readDescription } from "@/lib/localIntake";
 import { LeadForm } from "./LeadForm";
 import { ResultsView } from "./ResultsView";
 
@@ -82,7 +83,7 @@ function load(): Saved | null {
   }
 }
 
-type Intake = { state: "idle" | "loading" | "ok" } | { state: "failed"; message: string };
+type Intake = { state: "idle" | "loading" } | { state: "ok"; local?: boolean; notes?: string[] } | { state: "failed"; message: string };
 
 const input = "mt-1 w-full rounded-lg border border-line bg-paper px-3 py-2";
 
@@ -271,6 +272,18 @@ export default function Calculator() {
     setError("");
   };
 
+  // When the AI is off, busy or wrong, a simple rules-based reader fills the form instead, so short
+  // sentences like "I use Claude as a developer" still work. It marks every guess, like the AI does.
+  function readLocally() {
+    const r = readDescription(text);
+    if (!r) {
+      setIntake({ state: "failed", message: "We could not pick out a model, a job or a number from that. Tap an idea above, or fill in the form below." });
+      return;
+    }
+    edit(r.lines.map(fromIntakeLine));
+    setIntake({ state: "ok", local: true, notes: r.notes });
+  }
+
   async function runIntake() {
     setIntake({ state: "loading" });
     try {
@@ -281,20 +294,19 @@ export default function Calculator() {
       });
       const body: unknown = await res.json().catch(() => ({}));
       if (!res.ok) {
-        const msg = (body as { error?: string }).error;
-        setIntake({ state: "failed", message: msg ?? "AI intake failed. Use the form below." });
+        readLocally();
         return;
       }
       // The server already checked this. Check again: the browser should not trust any reply.
       const parsed = IntakeSchema.safeParse(body);
       if (!parsed.success) {
-        setIntake({ state: "failed", message: "The AI gave an answer we could not use. Use the form below." });
+        readLocally();
         return;
       }
       edit(parsed.data.lines.map(fromIntakeLine));
       setIntake({ state: "ok" });
     } catch {
-      setIntake({ state: "failed", message: "Could not reach AI intake. Use the form below." });
+      readLocally();
     }
   }
 
@@ -378,9 +390,15 @@ export default function Calculator() {
         </div>
         <div aria-live="polite">
           {intake.state === "ok" && (
-            <p className="mt-3 rounded-lg bg-accent-soft p-3 text-sm">
-              Done. Values we had to guess are highlighted and marked guessed. Check them, then calculate.
-            </p>
+            <div className="mt-3 rounded-lg bg-accent-soft p-3 text-sm">
+              <p>
+                Done{intake.local ? ", using simple built-in reading (the AI is off here)" : ""}. Values we had to guess are
+                highlighted and marked guessed. Check them, then calculate.
+              </p>
+              {intake.notes?.map((n) => (
+                <p key={n} className="mt-1 font-semibold">{n}</p>
+              ))}
+            </div>
           )}
           {intake.state === "failed" && (
             <p className="mt-3 rounded-lg bg-warn-soft p-3 text-sm text-warn">{intake.message}</p>
