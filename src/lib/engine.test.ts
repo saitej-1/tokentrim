@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { findModel } from "@/data/models";
-import { analyseLine, type WorkloadLine } from "./engine";
+import { analyseLine, topOptions, type WorkloadLine } from "./engine";
 
 const base: WorkloadLine = {
   modelId: "gemini-3.1-pro-preview", // $2 in / $12 out / $0.20 cached per 1M
@@ -86,6 +86,17 @@ describe("cost engine", () => {
     const r = analyseLine({ ...base, modelId: "llama-3.1-8b", task: "classification", quality: "cheapest" });
     for (const lever of ["downgrade", "routing", "caching", "batch"]) {
       expect(step(r, lever).saving).toBe(0);
+    }
+  });
+
+  it("lists up to three rated options, cheapest first, none below the quality need", () => {
+    const line = { ...base, modelId: "claude-fable-5.2", task: "chat" as const, quality: "good" as const };
+    const opts = topOptions(line);
+    expect(opts.length).toBe(3);
+    for (let i = 1; i < opts.length; i++) expect(opts[i].monthly).toBeGreaterThanOrEqual(opts[i - 1].monthly);
+    for (const o of opts) {
+      expect(findModel(o.modelId)!.tier).toBeLessThanOrEqual(2);
+      expect(o.tradeoff.length).toBeGreaterThan(0);
     }
   });
 

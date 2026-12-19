@@ -168,3 +168,48 @@ export function analyseLine(line: WorkloadLine): LineResult {
     recommendation: plan.map((s) => ({ modelId: s.model.id, share: s.share })),
   };
 }
+
+export interface ModelOption {
+  modelId: string;
+  name: string;
+  tier: Tier;
+  monthly: number;
+  savingVsCurrent: number;
+  isCurrent: boolean;
+  tradeoff: string;
+}
+
+const TIER_NAME: Record<Tier, string> = { 1: "frontier", 2: "strong", 3: "light" };
+
+/** The cheapest rated models that meet the line's quality need, with the trade-off for each. */
+export function topOptions(line: WorkloadLine, n = 3): ModelOption[] {
+  const current = findModel(line.modelId);
+  if (!current) throw new Error(`Unknown model: ${line.modelId}`);
+  const need = requiredTier(line.task, line.quality);
+  const cost = (m: Model) => monthlyCost([{ model: m, share: 1 }], line, PLAIN);
+  const currentCost = cost(current);
+  return MODELS.filter((m): m is Model & { tier: Tier } => m.tier !== undefined && m.tier <= need)
+    .sort((a, b) => cost(a) - cost(b))
+    .slice(0, n)
+    .map((m) => {
+      const sameProvider = m.provider === current.provider;
+      const quality =
+        m.tier < need
+          ? `Higher quality (${TIER_NAME[m.tier]}) than this job needs.`
+          : `Meets the ${TIER_NAME[need]} quality this job needs.`;
+      const move = m.id === current.id
+        ? "Your current model."
+        : sameProvider
+          ? "Same provider, so an easy swap."
+          : "Different provider, so it needs an API integration change.";
+      return {
+        modelId: m.id,
+        name: m.name,
+        tier: m.tier,
+        monthly: cost(m),
+        savingVsCurrent: currentCost - cost(m),
+        isCurrent: m.id === current.id,
+        tradeoff: `${quality} ${move}`,
+      };
+    });
+}
