@@ -1,6 +1,7 @@
 import { CalculatorLoader } from "@/components/CalculatorLoader";
 import { EXAMPLE_LINES } from "@/data/example";
 import { analyseWorkload, formatUsd, formatUsdRange } from "@/lib/report";
+import { ProofCards } from "@/components/ProofCards";
 import { Hero } from "@/components/hero/Hero";
 import { CalculatorSection, Faq, HowItWorks, SiteFooter } from "@/components/Sections";
 
@@ -37,6 +38,7 @@ export default function Home() {
       <Hero receipt={receipt} />
       <main id="main">
         <HowItWorks />
+        <ProofCards report={example} />
         <CalculatorSection>
           <CalculatorLoader />
         </CalculatorSection>
