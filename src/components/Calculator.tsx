@@ -32,19 +32,30 @@ const PROVIDER_LABEL: Record<Provider, string> = {
 };
 
 const TASK_LABEL: Record<(typeof TASKS)[number], string> = {
-  chat: "Chat assistant",
-  classification: "Classification or extraction",
-  summarisation: "Summarisation",
-  code: "Code generation",
-  rag: "RAG or Q&A over documents",
-  agentic: "Agent or multi-step",
+  chat: "Answering questions (chat)",
+  classification: "Sorting or labelling things",
+  summarisation: "Summarising text",
+  code: "Writing code",
+  rag: "Answering from your own documents",
+  agentic: "Doing multi-step jobs on its own",
 };
 
 const QUALITY_LABEL: Record<(typeof QUALITIES)[number], string> = {
-  frontier: "Must stay frontier",
+  frontier: "The very best, no compromise",
   good: "Good enough is fine",
   cheapest: "Cheapest that works",
 };
+
+// Typical request sizes, so most people never need to know what a token is.
+const SIZES = [
+  { id: "short", label: "Short: a quick question and answer", input: 300, output: 150 },
+  { id: "medium", label: "Medium: a page or two of text", input: 1500, output: 400 },
+  { id: "long", label: "Long: a big document or a long chat", input: 6000, output: 800 },
+] as const;
+
+function Help({ children }: { children: React.ReactNode }) {
+  return <p className="mt-1 text-xs text-muted">{children}</p>;
+}
 
 interface Saved {
   lines: FormLine[];
@@ -105,9 +116,9 @@ function LineEditor({
         Line {index + 1}
         {line.label ? `: ${line.label}` : ""}
       </legend>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2">
-          <Label id={id("model")} guessed={guessed("modelId")}>Model you use today</Label>
+          <Label id={id("model")} guessed={guessed("modelId")}>Which AI model do you use today?</Label>
           <select id={id("model")} className={cls("modelId")} value={line.modelId} onChange={(e) => set("modelId", e.target.value, "modelId")}>
             {providers.map((p) => (
               <optgroup key={p} label={PROVIDER_LABEL[p]}>
@@ -119,13 +130,15 @@ function LineEditor({
               </optgroup>
             ))}
           </select>
+          <Help>Pick the closest one if yours is not listed. Names like ChatGPT, Claude and Gemini are the AI’s makers.</Help>
         </div>
         <div>
-          <Label id={id("req")} guessed={guessed("requestsPerMonth")}>Requests per month</Label>
+          <Label id={id("req")} guessed={guessed("requestsPerMonth")}>How many times a month is it used?</Label>
           <input id={id("req")} name="req" autoComplete="off" spellCheck={false} className={cls("requestsPerMonth")} inputMode="numeric" value={line.requests} onChange={(e) => set("requests", e.target.value, "requestsPerMonth")} />
+          <Help>Each question, chat or document counts as one.</Help>
         </div>
         <div>
-          <Label id={id("task")} guessed={guessed("task")}>Task</Label>
+          <Label id={id("task")} guessed={guessed("task")}>What is it used for?</Label>
           <select id={id("task")} className={cls("task")} value={line.task} onChange={(e) => set("task", e.target.value as FormLine["task"], "task")}>
             {TASKS.map((t) => (
               <option key={t} value={t}>{TASK_LABEL[t]}</option>
@@ -133,30 +146,72 @@ function LineEditor({
           </select>
         </div>
         <div>
-          <Label id={id("in")} guessed={guessed("inputTokens")}>Input tokens per request</Label>
-          <input id={id("in")} name="in" autoComplete="off" spellCheck={false} className={cls("inputTokens")} inputMode="numeric" value={line.input} onChange={(e) => set("input", e.target.value, "inputTokens")} />
+          <Label id={id("size")} guessed={guessed("inputTokens") || guessed("outputTokens")}>How big is a typical request?</Label>
+          <select
+            id={id("size")}
+            className={`${input} ${guessed("inputTokens") || guessed("outputTokens") ? "border-warn bg-warn-soft" : ""}`}
+            value={SIZES.find((z) => String(z.input) === line.input && String(z.output) === line.output)?.id ?? "custom"}
+            onChange={(e) => {
+              const z = SIZES.find((x) => x.id === e.target.value);
+              if (!z) return;
+              onChange({
+                ...line,
+                input: String(z.input),
+                output: String(z.output),
+                inferred: line.inferred.filter((f) => f !== "inputTokens" && f !== "outputTokens"),
+              });
+            }}
+          >
+            {!SIZES.some((z) => String(z.input) === line.input && String(z.output) === line.output) && (
+              <option value="custom">Your own numbers ({line.input || "?"} in, {line.output || "?"} out)</option>
+            )}
+            {SIZES.map((z) => (
+              <option key={z.id} value={z.id}>{z.label}</option>
+            ))}
+          </select>
         </div>
         <div>
-          <Label id={id("out")} guessed={guessed("outputTokens")}>Output tokens per request</Label>
-          <input id={id("out")} name="out" autoComplete="off" spellCheck={false} className={cls("outputTokens")} inputMode="numeric" value={line.output} onChange={(e) => set("output", e.target.value, "outputTokens")} />
-        </div>
-        <div>
-          <Label id={id("quality")} guessed={guessed("quality")}>Quality needed</Label>
+          <Label id={id("quality")} guessed={guessed("quality")}>How good must the answers be?</Label>
           <select id={id("quality")} className={cls("quality")} value={line.quality} onChange={(e) => set("quality", e.target.value as FormLine["quality"], "quality")}>
             {QUALITIES.map((q) => (
               <option key={q} value={q}>{QUALITY_LABEL[q]}</option>
             ))}
           </select>
         </div>
-        <div>
-          <Label id={id("cache")} guessed={guessed("cachedPrefixShare")}>% of input that repeats</Label>
-          <input id={id("cache")} name="cache" autoComplete="off" spellCheck={false} className={cls("cachedPrefixShare")} inputMode="numeric" value={line.cachePct} onChange={(e) => set("cachePct", e.target.value, "cachedPrefixShare")} />
-        </div>
-        <div>
-          <Label id={id("batch")} guessed={guessed("batchableShare")}>% of requests that can wait 24h</Label>
-          <input id={id("batch")} name="batch" autoComplete="off" spellCheck={false} className={cls("batchableShare")} inputMode="numeric" value={line.batchPct} onChange={(e) => set("batchPct", e.target.value, "batchableShare")} />
-        </div>
       </div>
+
+      <details
+        className="mt-4 rounded-xl border border-line bg-paper p-4"
+        open={
+          (["inputTokens", "outputTokens", "cachedPrefixShare", "batchableShare"] as LineField[]).some(guessed) || undefined
+        }
+      >
+        <summary className="cursor-pointer text-sm font-semibold">Fine-tune the details (optional)</summary>
+        <p className="mt-2 text-xs text-muted">
+          These make the answer more exact. If you skip them, we use the size you picked above and assume nothing is
+          repeated and nothing can wait.
+        </p>
+        <div className="mt-3 grid gap-4 sm:grid-cols-2">
+          <div>
+            <Label id={id("in")} guessed={guessed("inputTokens")}>Exact size of what you send (tokens)</Label>
+            <input id={id("in")} name="in" autoComplete="off" spellCheck={false} className={cls("inputTokens")} inputMode="numeric" value={line.input} onChange={(e) => set("input", e.target.value, "inputTokens")} />
+            <Help>A token is about three-quarters of a word.</Help>
+          </div>
+          <div>
+            <Label id={id("out")} guessed={guessed("outputTokens")}>Exact size of the answer (tokens)</Label>
+            <input id={id("out")} name="out" autoComplete="off" spellCheck={false} className={cls("outputTokens")} inputMode="numeric" value={line.output} onChange={(e) => set("output", e.target.value, "outputTokens")} />
+          </div>
+          <div>
+            <Label id={id("cache")} guessed={guessed("cachedPrefixShare")}>How much of each request is the same every time? (%)</Label>
+            <input id={id("cache")} name="cache" autoComplete="off" spellCheck={false} className={cls("cachedPrefixShare")} inputMode="numeric" value={line.cachePct} onChange={(e) => set("cachePct", e.target.value, "cachedPrefixShare")} />
+            <Help>For example, standing instructions you send every time. Providers charge less to reuse that text.</Help>
+          </div>
+          <div>
+            <Label id={id("batch")} guessed={guessed("batchableShare")}>How much of the work is not urgent? (%)</Label>
+            <input id={id("batch")} name="batch" autoComplete="off" spellCheck={false} className={cls("batchableShare")} inputMode="numeric" value={line.batchPct} onChange={(e) => set("batchPct", e.target.value, "batchableShare")} />
+            <Help>Work that can wait up to a day can run in a cheaper overnight batch.</Help>
+          </div>
+        </div>
       <TokenCounter
         onApply={(i, o) =>
           onChange({
@@ -168,6 +223,7 @@ function LineEditor({
           })
         }
       />
+      </details>
       {canRemove && (
         <button type="button" onClick={onRemove} className="mt-3 text-sm text-muted underline">
           Remove this line
@@ -260,12 +316,12 @@ export default function Calculator() {
     <div className="space-y-8">
       <section aria-labelledby="step1" className="rounded-2xl border border-line bg-card p-5">
         <h2 id="step1" className="font-display text-xl font-semibold">
-          1. Describe your workload (optional)
+          1. Describe how you use AI (optional)
         </h2>
         <p className="mt-1 text-sm text-muted">
           Say it your way. AI turns it into the form below, and you check every number before anything is calculated.
         </p>
-        <label htmlFor="describe" className="sr-only">Describe your LLM workload</label>
+        <label htmlFor="describe" className="sr-only">Describe how you use AI</label>
         <textarea
           id="describe"
           rows={3}
@@ -303,11 +359,11 @@ export default function Calculator() {
 
       <section aria-labelledby="step2" className="space-y-4">
         <h2 id="step2" className="font-display text-xl font-semibold">
-          2. Check the numbers
+          2. Check the details
         </h2>
         <p className="text-sm text-muted">
-          Not sure of a token count? One token is about three-quarters of a word. Pick the closest model if yours is
-          missing.
+          Each line is one way you use AI, such as a support chatbot. Answer the five questions. Anything you are not sure
+          of, pick the closest option. You can add more lines for other uses.
         </p>
         {lines.map((l, i) => (
           <LineEditor

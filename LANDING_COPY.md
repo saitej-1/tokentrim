@@ -2,9 +2,9 @@
 
 The live copy is in `src/components/hero/Hero.tsx`, `src/components/Sections.tsx` and `src/data/faq.ts`. This file mirrors it.
 
-**Hero headline (8 words):** Find out what your LLM bill should be.
+**Hero headline (8 words):** Find out if you are overpaying for AI.
 
-**Subheadline (21 words):** Describe your AI workload in plain English. See what cheaper models, caching and batching would save you, in seconds, with sources.
+**Subheadline (22 words):** ChatGPT, Claude and Gemini charge per use. Tell us how your team uses them and see what you could save. No account.
 
 **Primary call to action:** Trim my bill
 

@@ -3,7 +3,7 @@
 import { Fragment, useRef } from "react";
 import { ParticleLoader } from "./ParticleLoader";
 
-const HEADLINE = "Find out what your LLM bill should be.".split(" ");
+const HEADLINE = "Find out if you are overpaying for AI.".split(" ");
 
 // The only client part of the hero is the ref the particle canvas listens on.
 // The headline, copy and receipt render on the server.
@@ -37,8 +37,8 @@ export function Hero({ receipt }: { receipt: React.ReactNode }) {
               ))}
             </h1>
             <p className="mt-6 max-w-xl text-lg text-paper/75">
-              Describe your AI workload in plain English. See what cheaper models, caching and batching would save you,
-              in seconds, with sources.
+              ChatGPT, Claude and Gemini charge per use. Tell us how your team uses them and see what you could save. No
+              account.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-4">
               <a

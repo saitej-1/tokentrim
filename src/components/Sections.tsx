@@ -42,3 +42,30 @@ export function SiteFooter() {
     </footer>
   );
 }
+
+const TERMS = [
+  { t: "AI model", d: "The AI behind a product, such as GPT behind ChatGPT, Claude or Gemini. Bigger models cost more per use." },
+  { t: "LLM", d: "Short for large language model: an AI model that reads and writes text." },
+  { t: "Token", d: "The small piece of text an AI is charged by. One token is about three-quarters of a word." },
+  { t: "Reusing text (caching)", d: "If you send the same instructions every time, the provider charges less to reuse them." },
+  { t: "Overnight batch", d: "Work that can wait up to a day runs in a batch, at a discount." },
+  { t: "Quality level", d: "How strong a model needs to be. We only suggest models with a published quality score, so a cheaper one is not a worse guess." },
+] as const;
+
+export function Glossary() {
+  return (
+    <section aria-labelledby="gloss-h" className="mx-auto w-full max-w-3xl px-5 pb-6 sm:px-8">
+      <h2 id="gloss-h" className="font-display text-2xl font-semibold tracking-tight">
+        Words used on this page
+      </h2>
+      <dl className="mt-5 grid gap-x-8 gap-y-4 sm:grid-cols-2">
+        {TERMS.map((x) => (
+          <div key={x.t}>
+            <dt className="font-semibold">{x.t}</dt>
+            <dd className="mt-0.5 text-sm text-muted">{x.d}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}

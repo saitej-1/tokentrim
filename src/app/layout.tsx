@@ -14,9 +14,9 @@ const siteUrl =
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: "Tokentrim: find out what your LLM bill should be",
+  title: "Tokentrim: find out if you are overpaying for AI",
   description:
-    "Describe your AI workload in plain English and see what cheaper models, caching and batching would save, with sources.",
+    "Tell us how your team uses AI tools and see how much you could save. Free, no account, no jargon.",
 };
 
 export const viewport: Viewport = { themeColor: "#f4efe4" };

@@ -8,11 +8,11 @@ import { Working } from "@/components/Working";
 import { LEVERS, type LineReport, type WorkloadReport } from "@/lib/report";
 
 const LEVER_LABEL: Record<Lever, string> = {
-  downgrade: "Cheaper model",
-  routing: "Smart routing",
-  caching: "Prompt caching",
-  batch: "Batch pricing",
-  committed: `Meterline commitment (${COMMITTED_DISCOUNT * 100}% off)`,
+  downgrade: "Switch to a cheaper AI model",
+  routing: "Send easy jobs to a cheaper model",
+  caching: "Reuse text you repeat",
+  batch: "Run non-urgent work overnight",
+  committed: `Optional: promise a minimum spend (${COMMITTED_DISCOUNT * 100}% off)`,
 };
 
 const name = (id: string) => findModel(id)?.name ?? id;
@@ -171,8 +171,15 @@ function LineCard({ lr, index }: { lr: LineReport; index: number }) {
 
 function ResultsBody({ report }: { report: WorkloadReport }) {
   const { fmt, fmtRange } = useMoney();
+  const top = [...LEVERS].filter((l) => l !== "committed").sort((a, b) => report.byLever[b] - report.byLever[a])[0];
   return (
     <div className="space-y-5">
+      <p className="rounded-2xl border border-line bg-card p-5 text-base">
+        <strong>In plain words:</strong> you spend about {fmt(report.currentMonthly)} a month on AI.{" "}
+        {report.savingsHigh >= 1
+          ? `The biggest saving is to ${LEVER_LABEL[top].toLowerCase()}, worth about ${fmt(report.byLever[top])} a month. Everything below shows how we got there.`
+          : "You are already close to the cheapest sensible setup, so we are not inventing savings."}
+      </p>
       <p className="text-xs text-muted">
         <span aria-hidden="true">✓ </span>Prices read from each provider’s official pricing page on{" "}
         <time dateTime="2026-12-15">15 December 2026</time>. Sources are listed in the project repository.

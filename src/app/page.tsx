@@ -3,7 +3,7 @@ import { EXAMPLE_LINES } from "@/data/example";
 import { analyseWorkload, formatUsd, formatUsdRange } from "@/lib/report";
 import { ProofCards } from "@/components/ProofCards";
 import { Hero } from "@/components/hero/Hero";
-import { CalculatorSection, Faq, SiteFooter } from "@/components/Sections";
+import { CalculatorSection, Faq, Glossary, SiteFooter } from "@/components/Sections";
 import { FactsMarquee } from "@/components/FactsMarquee";
 import { HowStory, type StoryData } from "@/components/HowStory";
 import { RevealRoot } from "@/components/RevealRoot";
@@ -62,6 +62,7 @@ export default function Home() {
         <CalculatorSection>
           <CalculatorLoader />
         </CalculatorSection>
+        <Glossary />
         <Faq />
       </main>
       <SiteFooter />
