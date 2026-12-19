@@ -31,3 +31,6 @@ alter table public.leads enable row level security;
 -- save fails with "permission denied for table leads" (found by the live email test).
 grant select, insert, update, delete on public.leads to service_role;
 grant select on public.verified_leads to service_role;
+
+-- Retention: leads are kept for 12 months at most. There is no scheduled job; run this by hand.
+-- delete from public.leads where created_at < now() - interval '12 months';

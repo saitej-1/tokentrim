@@ -54,7 +54,7 @@ Anyone can type any email into the lead form, so a saved lead proves nothing. Ea
 
 ## Personal data
 
-The only personal data stored is what a visitor types into the lead form: email, and optionally company, role and a spend band. Purpose: send the report and, if they ticked the box or the savings are large, follow up about Meterline. Stored in one Supabase table that the browser cannot read (row-level security on, no policies). Retention: delete leads after 12 months unless the person became a customer. Deletion on request: delete the row by email. Both are manual today (TODO: set the 12-month reminder and add a one-line delete query to `supabase/schema.sql` comments). Nothing is sent to analytics, and shared report links never contain personal data.
+The only personal data stored is what a visitor types into the lead form: email, and optionally company, role and a spend band. Purpose: send the report and, if they ticked the box or the savings are large, follow up about Meterline. Stored in one Supabase table that the browser cannot read (row-level security on, no policies). Retention: delete leads after 12 months unless the person became a customer. Deletion on request: delete the row by email. Both are manual today (there is no automatic deletion: leads older than 12 months are removed by hand with the query in the comments of `supabase/schema.sql`). Nothing is sent to analytics, and shared report links never contain personal data.
 
 ## Security review (19 December 2026)
 
