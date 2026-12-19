@@ -1,6 +1,6 @@
 # Tests
 
-Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on every push to `main`. There are 109 tests in 19 files.
+Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on every push to `main`. There are 111 tests in 20 files.
 
 ## Cost engine (`src/lib/engine.test.ts`, 12 tests)
 
@@ -150,3 +150,9 @@ The caching and batch tests were re-derived by hand for the order downgrade, rou
 ## Not tested automatically
 
 The real Anthropic call (costs money, needs a key), Supabase and Resend (need accounts), and visual layout. These were checked by hand: Lighthouse mobile on the production build scored Performance 100, Accessibility 100, Best Practices 100, SEO 100 on 19 December 2026.
+
+## Database auth header (`db.test.ts`, 2 tests)
+
+Found by the live email test: a new-style `sb_secret_` key sent as a Bearer token made Supabase reject every lead save.
+- a new-style secret key is sent only as `apikey`
+- a legacy JWT key is sent as both `apikey` and `Bearer`

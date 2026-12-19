@@ -1,3 +1,4 @@
+import { dbAuthHeaders } from "@/lib/db";
 import { clientIp, rateLimit, sameOrigin } from "@/lib/guard";
 import { analyseWorkload } from "@/lib/report";
 import { LeadSchema } from "@/lib/schema";
@@ -16,14 +17,14 @@ async function storeLead(row: Record<string, unknown>): Promise<"ok" | "unconfig
     const res = await fetch(`${url}/rest/v1/leads`, {
       method: "POST",
       headers: {
-        apikey: key,
-        authorization: `Bearer ${key}`,
+        ...dbAuthHeaders(key),
         "content-type": "application/json",
         prefer: "return=minimal",
       },
       body: JSON.stringify(row),
       signal: AbortSignal.timeout(8000),
     });
+    if (!res.ok) console.error("lead save failed:", res.status, (await res.text().catch(() => "")).slice(0, 200));
     return res.ok ? "ok" : "failed";
   } catch {
     return "failed";

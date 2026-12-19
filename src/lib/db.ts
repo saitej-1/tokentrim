@@ -5,14 +5,19 @@ export function dbConfig() {
   return url && key ? { url, key } : null;
 }
 
+// New-style `sb_secret_...` keys are not JWTs, so Supabase rejects them as a Bearer token.
+// They go in `apikey` only. Legacy service_role keys are JWTs (start with "eyJ") and want both.
+export function dbAuthHeaders(key: string): Record<string, string> {
+  return key.startsWith("eyJ") ? { apikey: key, authorization: `Bearer ${key}` } : { apikey: key };
+}
+
 export async function db(path: string, init: { method: string; body?: unknown; returning?: boolean }) {
   const c = dbConfig();
   if (!c) throw new Error("db unconfigured");
   const res = await fetch(`${c.url}/rest/v1/${path}`, {
     method: init.method,
     headers: {
-      apikey: c.key,
-      authorization: `Bearer ${c.key}`,
+      ...dbAuthHeaders(c.key),
       "content-type": "application/json",
       prefer: init.returning ? "return=representation" : "return=minimal",
     },

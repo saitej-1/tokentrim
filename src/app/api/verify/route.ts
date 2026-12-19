@@ -1,3 +1,4 @@
+import { dbAuthHeaders } from "@/lib/db";
 import { clientIp, rateLimit } from "@/lib/guard";
 
 // Confirms an email address: the link in the email carries a random token stored with the lead.
@@ -20,7 +21,7 @@ export async function GET(req: Request) {
     // Only rows that are still unverified match, so a second click changes nothing.
     const res = await fetch(`${url}/rest/v1/leads?verify_token=eq.${t}&verified_at=is.null`, {
       method: "PATCH",
-      headers: { apikey: key, authorization: `Bearer ${key}`, "content-type": "application/json", prefer: "return=representation" },
+      headers: { ...dbAuthHeaders(key), "content-type": "application/json", prefer: "return=representation" },
       body: JSON.stringify({ verified_at: new Date().toISOString() }),
       signal: AbortSignal.timeout(8000),
     });
