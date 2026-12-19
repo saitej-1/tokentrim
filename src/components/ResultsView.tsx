@@ -177,7 +177,7 @@ function ResultsBody({ report }: { report: WorkloadReport }) {
       <p className="rounded-2xl border border-line bg-card p-5 text-base">
         <strong>In plain words:</strong> you spend about {fmt(report.currentMonthly)} a month on AI.{" "}
         {report.savingsHigh >= 1
-          ? `The biggest saving is to ${LEVER_LABEL[top].toLowerCase()}, worth about ${fmt(report.byLever[top])} a month. Everything below shows how we got there.`
+          ? `The biggest saving is to ${LEVER_LABEL[top].replace(/^./, (c) => c.toLowerCase())}, worth about ${fmt(report.byLever[top])} a month. Everything below shows how we got there.`
           : "You are already close to the cheapest sensible setup, so we are not inventing savings."}
       </p>
       <p className="text-xs text-muted">

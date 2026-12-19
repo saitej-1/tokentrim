@@ -145,6 +145,20 @@ function LineEditor({
             ))}
           </select>
         </div>
+      </div>
+
+      <details
+        className="mt-4 rounded-xl border border-line bg-paper p-4"
+        open={
+          (["inputTokens", "outputTokens", "cachedPrefixShare", "batchableShare"] as LineField[]).some(guessed) || undefined
+        }
+      >
+        <summary className="cursor-pointer text-sm font-semibold">More options (optional)</summary>
+        <p className="mt-2 text-xs text-muted">
+          Skip all of this and we assume a medium-sized request, good-enough quality, nothing repeated and nothing that can
+          wait. The report always states what it assumed.
+        </p>
+        <div className="mt-3 grid gap-4 sm:grid-cols-2">
         <div>
           <Label id={id("size")} guessed={guessed("inputTokens") || guessed("outputTokens")}>How big is a typical request?</Label>
           <select
@@ -178,20 +192,6 @@ function LineEditor({
             ))}
           </select>
         </div>
-      </div>
-
-      <details
-        className="mt-4 rounded-xl border border-line bg-paper p-4"
-        open={
-          (["inputTokens", "outputTokens", "cachedPrefixShare", "batchableShare"] as LineField[]).some(guessed) || undefined
-        }
-      >
-        <summary className="cursor-pointer text-sm font-semibold">Fine-tune the details (optional)</summary>
-        <p className="mt-2 text-xs text-muted">
-          These make the answer more exact. If you skip them, we use the size you picked above and assume nothing is
-          repeated and nothing can wait.
-        </p>
-        <div className="mt-3 grid gap-4 sm:grid-cols-2">
           <div>
             <Label id={id("in")} guessed={guessed("inputTokens")}>Exact size of what you send (tokens)</Label>
             <input id={id("in")} name="in" autoComplete="off" spellCheck={false} className={cls("inputTokens")} inputMode="numeric" value={line.input} onChange={(e) => set("input", e.target.value, "inputTokens")} />
@@ -362,8 +362,8 @@ export default function Calculator() {
           2. Check the details
         </h2>
         <p className="text-sm text-muted">
-          Each line is one way you use AI, such as a support chatbot. Answer the five questions. Anything you are not sure
-          of, pick the closest option. You can add more lines for other uses.
+          Each line is one way you use AI, such as a support chatbot. Answer the three questions. Everything else is
+          optional and has a sensible default. You can add more lines for other uses.
         </p>
         {lines.map((l, i) => (
           <LineEditor

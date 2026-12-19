@@ -11,8 +11,8 @@ export interface StoryData {
 }
 
 const STEPS = [
-  { n: "01", t: "Describe it", d: "Type how you use LLMs, in your own words. AI turns it into a form, and marks every number it had to guess." },
-  { n: "02", t: "Check the numbers", d: "Fix anything that is off. Nothing is calculated until you say so, and the calculation never calls an AI." },
+  { n: "01", t: "Describe it", d: "Say how your team uses AI, or just pick a model and a monthly count. Anything we guess is marked." },
+  { n: "02", t: "Check the answers", d: "Change anything that looks off, or leave the rest as it is. Nothing is worked out until you press the button." },
   { n: "03", t: "Trim and share", d: "Get a per-line breakdown, the top three model options and a link you can send, with no email or company in it." },
 ];
 
