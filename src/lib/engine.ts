@@ -45,7 +45,7 @@ export interface LineResult {
 export const COMMITTED_DISCOUNT = 0.2; // brief: Meterline gives a flat 20% off list price
 export const ROUTING_EASY_SHARE = 0.5; // half of requests are simple enough for a small model
 
-// shortcut: these minimum tiers are my judgment, not yet sourced in MODEL_TIERS.md.
+// Minimum tier per task for "good enough". Evidence and judgment calls: MODEL_TIERS.md.
 const MIN_TIER_GOOD: Record<Task, Tier> = {
   classification: 3,
   summarisation: 3,
@@ -124,7 +124,7 @@ export function analyseLine(line: WorkloadLine): LineResult {
   };
 
   // 1. Downgrade: cheapest model whose tier meets the requirement.
-  const cheapestOk = MODELS.filter((m) => m.tier <= need).sort(
+  const cheapestOk = MODELS.filter((m) => m.tier !== undefined && m.tier <= need).sort(
     (a, b) => monthlyCost([{ model: a, share: 1 }], line, PLAIN) - monthlyCost([{ model: b, share: 1 }], line, PLAIN),
   )[0];
   record("downgrade", [{ model: cheapestOk, share: 1 }], opts, `Switch to ${cheapestOk.name}.`);

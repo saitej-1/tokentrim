@@ -29,8 +29,14 @@ describe("cost engine", () => {
 
   it("downgrades a simple task to the cheapest model that meets the tier", () => {
     const r = analyseLine({ ...base, modelId: "claude-fable-5.2", task: "classification", quality: "good" });
-    expect(r.recommendation).toEqual([{ modelId: "llama-3.1-8b", share: 1 }]);
+    expect(r.recommendation).toEqual([{ modelId: "claude-haiku-5.5", share: 1 }]);
     expect(step(r, "downgrade").saving).toBeGreaterThan(0);
+  });
+
+  it("never recommends an unrated model", () => {
+    // Llama 3.1 8B is cheaper than anything rated, but has no sourced tier.
+    const r = analyseLine({ ...base, modelId: "claude-fable-5.2", task: "classification", quality: "cheapest" });
+    for (const s of r.recommendation) expect(findModel(s.modelId)!.tier).toBeDefined();
   });
 
   it("never recommends below frontier when the user says must stay frontier", () => {
@@ -67,11 +73,13 @@ describe("cost engine", () => {
     }
   });
 
-  it("gives no caching credit on a model we just replaced", () => {
-    // gpt-5.5 has a cache price, but the task is downgraded to Llama 3.1 8B, which has none.
+  it("credits caching on the recommended model, not the one we replaced", () => {
+    // gpt-5.5 has a big cache discount, but we recommend Haiku 5.5 instead.
+    // Haiku: plain 0.35; cached input price = 0.1*0.1 + 0.9*0.01 = 0.019 -> 0.269; saving 0.081.
+    // (Counting gpt-5.5's cache discount would give a far larger, false saving.)
     const r = analyseLine({ ...base, modelId: "gpt-5.5", task: "classification", quality: "good", cachedPrefixShare: 0.9 });
-    expect(r.recommendation[0].modelId).toBe("llama-3.1-8b");
-    expect(step(r, "caching").saving).toBe(0);
+    expect(r.recommendation[0].modelId).toBe("claude-haiku-5.5");
+    expect(step(r, "caching").saving).toBeCloseTo(0.081, 9);
   });
 
   it("invents no savings for an already-efficient setup", () => {
