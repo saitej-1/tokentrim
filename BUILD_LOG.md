@@ -38,7 +38,7 @@ Hours are marked TODO where only the builder knows them. Days with no work say s
 **Tomorrow:** Deploy, add keys, run the intake prompt on real descriptions, hold three real customer conversations.
 
 ## Day 6 — 2026-12-20
-**Hours worked:** TODO
+**Hours worked:** 2
 **Shipped today:** Ran 10 test descriptions through the live describe box and recorded the results in PROMPTS.md. Re-checked six prices against the providers' live pages. Rewrote RETRO.md to the brief's five questions. Added the 12-month lead deletion query. Emailed two Hyderabad AI companies the five customer questions; no replies yet.
 **Learned:** The describe box marks too many fields as guessed, which is safe but noisy, and it did not leak its prompt when told to.
 **Stuck on:** Waiting for real customer replies, so CUSTOMER_CONVERSATIONS.md is still empty.
