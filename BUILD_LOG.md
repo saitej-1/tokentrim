@@ -20,14 +20,14 @@ Hours are marked TODO where only the builder knows them. Days with no work say s
 **Hours worked:** 0
 **Shipped today:** Nothing.
 **Learned:** —
-**Stuck on:** TODO: add the real reason for the day off.
+**Stuck on:** No work this day. I took the day off because of college.
 **Tomorrow:** Resume.
 
 ## Day 4 — 2026-12-18
 **Hours worked:** 0
 **Shipped today:** Nothing.
 **Learned:** —
-**Stuck on:** TODO: add the real reason for the day off.
+**Stuck on:** No work this day. I took the day off because of college.
 **Tomorrow:** Resume.
 
 ## Day 5 — 2026-12-19
