@@ -156,3 +156,72 @@ h1, h2, h3 { text-wrap: balance; }
     }
   }
 }
+
+/* Page chrome: progress bar, floating CTA, pointer spotlight, spring buttons. */
+.progress-bar {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 3px;
+  z-index: 50;
+  background: var(--accent);
+  transform-origin: 0 50%;
+  transform: scaleX(var(--p, 0));
+  pointer-events: none;
+}
+.float-cta {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 40;
+  border-radius: 9999px;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 0.75rem 1.4rem;
+  font-weight: 600;
+  font-size: 0.95rem;
+  box-shadow: 4px 4px 0 rgba(29, 27, 23, 0.18);
+  opacity: 0;
+  transform: translateY(16px);
+  pointer-events: none;
+  visibility: hidden;
+}
+.float-cta-on {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+  visibility: visible;
+}
+.float-cta:hover {
+  background: var(--accent);
+}
+.spot {
+  position: relative;
+}
+.spot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(31, 107, 74, 0.1), transparent 70%);
+  transition: opacity 0.3s ease;
+}
+.spot:hover::after {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .float-cta {
+    transition: opacity 0.4s var(--ease-out), transform 0.5s var(--ease-spring), visibility 0.4s, background-color 0.25s;
+  }
+  button,
+  .btn-spring {
+    transition-property: transform, background-color, border-color, color, opacity;
+    transition-duration: 0.3s;
+    transition-timing-function: var(--ease-spring);
+  }
+  button:not(:disabled):active,
+  .float-cta:active {
+    transform: scale(0.96);
+  }
+}

@@ -7,6 +7,7 @@ import { CalculatorSection, Faq, Glossary, SiteFooter } from "@/components/Secti
 import { FactsMarquee } from "@/components/FactsMarquee";
 import { HowStory, type StoryData } from "@/components/HowStory";
 import { RevealRoot } from "@/components/RevealRoot";
+import { ScrollChrome } from "@/components/ScrollChrome";
 
 // The receipt in the hero is computed by the real engine from the example workload, not typed in.
 const example = analyseWorkload(EXAMPLE_LINES.map((e) => e.line));
@@ -54,6 +55,7 @@ export default function Home() {
   return (
     <>
       <RevealRoot />
+      <ScrollChrome />
       <Hero receipt={receipt} />
       <FactsMarquee />
       <main id="main">

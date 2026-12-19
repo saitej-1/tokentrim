@@ -31,7 +31,7 @@ export function ProofCards({ report }: { report: WorkloadReport }) {
               key={lever}
               data-reveal=""
               style={{ "--reveal-delay": `${ci * 90}ms` } as React.CSSProperties}
-              className="lift rounded-2xl border border-line bg-card p-5"
+              className="lift spot rounded-2xl border border-line bg-card p-5"
             >
               <p className="text-sm text-muted">{w.name}</p>
               <p className="mt-1 font-mono text-2xl font-semibold text-accent">{formatUsd(saving)}/mo</p>
