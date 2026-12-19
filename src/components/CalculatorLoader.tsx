@@ -6,7 +6,7 @@ import dynamic from "next/dynamic";
 // The headline and pitch around it are still server-rendered.
 const Calculator = dynamic(() => import("./Calculator"), {
   ssr: false,
-  loading: () => <p className="text-sm text-muted">Loading the calculator...</p>,
+  loading: () => <p className="text-sm text-muted">Loading the calculator…</p>,
 });
 
 export function CalculatorLoader() {

@@ -121,7 +121,7 @@ function LineEditor({
         </div>
         <div>
           <Label id={id("req")} guessed={guessed("requestsPerMonth")}>Requests per month</Label>
-          <input id={id("req")} className={cls("requestsPerMonth")} inputMode="numeric" value={line.requests} onChange={(e) => set("requests", e.target.value, "requestsPerMonth")} />
+          <input id={id("req")} name="req" autoComplete="off" spellCheck={false} className={cls("requestsPerMonth")} inputMode="numeric" value={line.requests} onChange={(e) => set("requests", e.target.value, "requestsPerMonth")} />
         </div>
         <div>
           <Label id={id("task")} guessed={guessed("task")}>Task</Label>
@@ -133,11 +133,11 @@ function LineEditor({
         </div>
         <div>
           <Label id={id("in")} guessed={guessed("inputTokens")}>Input tokens per request</Label>
-          <input id={id("in")} className={cls("inputTokens")} inputMode="numeric" value={line.input} onChange={(e) => set("input", e.target.value, "inputTokens")} />
+          <input id={id("in")} name="in" autoComplete="off" spellCheck={false} className={cls("inputTokens")} inputMode="numeric" value={line.input} onChange={(e) => set("input", e.target.value, "inputTokens")} />
         </div>
         <div>
           <Label id={id("out")} guessed={guessed("outputTokens")}>Output tokens per request</Label>
-          <input id={id("out")} className={cls("outputTokens")} inputMode="numeric" value={line.output} onChange={(e) => set("output", e.target.value, "outputTokens")} />
+          <input id={id("out")} name="out" autoComplete="off" spellCheck={false} className={cls("outputTokens")} inputMode="numeric" value={line.output} onChange={(e) => set("output", e.target.value, "outputTokens")} />
         </div>
         <div>
           <Label id={id("quality")} guessed={guessed("quality")}>Quality needed</Label>
@@ -149,11 +149,11 @@ function LineEditor({
         </div>
         <div>
           <Label id={id("cache")} guessed={guessed("cachedPrefixShare")}>% of input that repeats</Label>
-          <input id={id("cache")} className={cls("cachedPrefixShare")} inputMode="numeric" value={line.cachePct} onChange={(e) => set("cachePct", e.target.value, "cachedPrefixShare")} />
+          <input id={id("cache")} name="cache" autoComplete="off" spellCheck={false} className={cls("cachedPrefixShare")} inputMode="numeric" value={line.cachePct} onChange={(e) => set("cachePct", e.target.value, "cachedPrefixShare")} />
         </div>
         <div>
           <Label id={id("batch")} guessed={guessed("batchableShare")}>% of requests that can wait 24h</Label>
-          <input id={id("batch")} className={cls("batchableShare")} inputMode="numeric" value={line.batchPct} onChange={(e) => set("batchPct", e.target.value, "batchableShare")} />
+          <input id={id("batch")} name="batch" autoComplete="off" spellCheck={false} className={cls("batchableShare")} inputMode="numeric" value={line.batchPct} onChange={(e) => set("batchPct", e.target.value, "batchableShare")} />
         </div>
       </div>
       {canRemove && (
@@ -227,6 +227,8 @@ export default function Calculator() {
     const valid = converted.flatMap((c) => (c.ok ? [c.line] : []));
     setError("");
     setReport({ data: analyseWorkload(valid), token: encodeWorkload(valid) });
+    // The report mounts on the next render; wait one frame so there is something to scroll to.
+    requestAnimationFrame(() => document.getElementById("step3")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }));
   }
 
   const loadExample = () => {
@@ -253,7 +255,7 @@ export default function Calculator() {
           maxLength={MAX_INTAKE_CHARS}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="We run a support bot on GPT-4-class models, about 40k chats a month, long system prompt, and a nightly job that tags 200k tickets."
+          placeholder="We run a support bot on GPT-4-class models, about 40k chats a month, long system prompt, and a nightly job that tags 200k tickets…"
           className={`${input} mt-3`}
         />
         <div className="mt-2 flex flex-wrap items-center gap-3">
@@ -261,9 +263,9 @@ export default function Calculator() {
             type="button"
             onClick={runIntake}
             disabled={!text.trim() || intake.state === "loading"}
-            className="rounded-full bg-ink px-5 py-2 text-sm font-semibold text-paper disabled:opacity-50"
+            className="rounded-full bg-ink px-5 py-2 text-sm font-semibold text-paper transition-colors hover:bg-accent disabled:opacity-50"
           >
-            {intake.state === "loading" ? "Reading..." : "Fill the form for me"}
+            {intake.state === "loading" ? "Reading…" : "Fill the form for me"}
           </button>
           <button type="button" onClick={loadExample} className="text-sm underline">
             Try the example
@@ -313,14 +315,14 @@ export default function Calculator() {
         <button
           type="button"
           onClick={calculate}
-          className="rounded-full bg-accent px-8 py-3 text-base font-semibold text-white"
+          className="rounded-full bg-accent px-8 py-3 text-base font-semibold text-white transition-colors hover:bg-ink"
         >
           Trim my bill
         </button>
       </section>
 
       {report && (
-        <section aria-labelledby="step3" className="rise space-y-5">
+        <section aria-labelledby="step3" className="rise scroll-mt-6 space-y-5">
           <h2 id="step3" className="font-display text-2xl font-semibold">
             3. Your report
           </h2>

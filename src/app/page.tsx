@@ -45,7 +45,7 @@ export default function Home() {
         </aside>
       </header>
 
-      <main>
+      <main id="main">
         <CalculatorLoader />
       </main>
 

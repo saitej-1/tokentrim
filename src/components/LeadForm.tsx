@@ -115,7 +115,7 @@ export function LeadForm({ token, verdict }: { token: string; verdict: "high" | 
         disabled={status.state === "sending"}
         className="mt-4 rounded-full bg-accent px-6 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
       >
-        {status.state === "sending" ? "Saving..." : alert ? "Add me to the list" : "Email me the report"}
+        {status.state === "sending" ? "Saving…" : alert ? "Add me to the list" : "Email me the report"}
       </button>
     </form>
   );
