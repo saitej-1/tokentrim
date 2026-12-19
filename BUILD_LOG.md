@@ -1,6 +1,6 @@
 # Build log
 
-Hours are marked TODO where only the builder knows them. Days with no work say so.
+Hours are the builder's own rough figures. Days with no work say so.
 
 ## Day 1 — 2026-12-15
 **Hours worked:** 4
