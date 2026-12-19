@@ -26,3 +26,8 @@ create or replace view public.verified_leads as
 -- Row level security on with no policies: the browser's public key can read and write nothing.
 -- Only the server, using the service role key, can add rows.
 alter table public.leads enable row level security;
+
+-- Newer Supabase projects do not grant table access automatically. Without this the server's
+-- save fails with "permission denied for table leads" (found by the live email test).
+grant select, insert, update, delete on public.leads to service_role;
+grant select on public.verified_leads to service_role;
