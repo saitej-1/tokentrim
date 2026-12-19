@@ -1,3 +1,4 @@
+import { USD_INR } from "@/data/fx";
 import {
   analyseLine,
   topOptions,
@@ -90,4 +91,23 @@ export function formatUsd(n: number): string {
     currency: "USD",
     maximumFractionDigits: abs >= 100 ? 0 : 2,
   }).format(n);
+}
+
+export type Currency = "USD" | "INR";
+
+/** Formats a USD amount in the chosen currency. INR uses Indian digit grouping (lakh, crore). */
+export function formatMoney(usd: number, currency: Currency): string {
+  if (currency === "USD") return formatUsd(usd);
+  const inr = usd * USD_INR;
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: Math.abs(inr) >= 10 ? 0 : 2,
+  }).format(inr);
+}
+
+export function formatMoneyRange(lowUsd: number, highUsd: number, currency: Currency): string {
+  const a = formatMoney(lowUsd, currency);
+  const b = formatMoney(highUsd, currency);
+  return a === b ? a : `${a}\u2013${b}`;
 }

@@ -1,6 +1,9 @@
+"use client";
+
 import { findModel } from "@/data/models";
 import { COMMITTED_DISCOUNT, ROUTING_EASY_SHARE, type Lever, type LineResult } from "@/lib/engine";
-import { LEVERS, formatUsd, formatUsdRange, type LineReport, type WorkloadReport } from "@/lib/report";
+import { useMoney, CurrencyProvider } from "@/components/Currency";
+import { LEVERS, type LineReport, type WorkloadReport } from "@/lib/report";
 
 const LEVER_LABEL: Record<Lever, string> = {
   downgrade: "Cheaper model",
@@ -30,7 +33,7 @@ function Headline({ label, value, tone }: { label: string; value: string; tone?:
     <div className="rounded-2xl border border-line bg-card p-5">
       <p className="text-sm text-muted">{label}</p>
       <p
-        className={`mt-1 font-mono text-3xl font-semibold tracking-tight sm:text-4xl ${tone === "good" ? "text-accent" : ""}`}
+        className={`mt-1 font-mono text-2xl font-semibold tracking-tight sm:text-3xl ${tone === "good" ? "text-accent" : ""}`}
       >
         {value}
       </p>
@@ -39,6 +42,7 @@ function Headline({ label, value, tone }: { label: string; value: string; tone?:
 }
 
 function LeverChart({ report }: { report: WorkloadReport }) {
+  const { fmt } = useMoney();
   const max = Math.max(...LEVERS.map((l) => report.byLever[l]), 0.0001);
   return (
     <section aria-labelledby="chart-h" className="rounded-2xl border border-line bg-card p-5">
@@ -55,7 +59,7 @@ function LeverChart({ report }: { report: WorkloadReport }) {
                 style={{ width: `${(report.byLever[l] / max) * 100}%` }}
               />
             </span>
-            <span className="text-right font-mono">{formatUsd(report.byLever[l])}/mo</span>
+            <span className="text-right font-mono">{fmt(report.byLever[l])}/mo</span>
           </li>
         ))}
       </ul>
@@ -67,6 +71,7 @@ function LeverChart({ report }: { report: WorkloadReport }) {
 }
 
 function LineCard({ lr, index }: { lr: LineReport; index: number }) {
+  const { fmt } = useMoney();
   const { line, result, options } = lr;
   // Line totals leave out the optional commitment, so they add up to the headline range's high end.
   const commitment = result.steps.filter((x) => x.lever === "committed").reduce((t, x) => t + x.saving, 0);
@@ -82,19 +87,19 @@ function LineCard({ lr, index }: { lr: LineReport; index: number }) {
       <div className="mt-3 flex items-end text-sm">
         <span>Now</span>
         <span className="leader" />
-        <span className="font-mono">{formatUsd(result.currentMonthly)}/mo</span>
+        <span className="font-mono">{fmt(result.currentMonthly)}/mo</span>
       </div>
       <div className="flex items-end text-sm">
         <span>
           Recommended: <strong>{recommendationText(result, line.modelId)}</strong>
         </span>
         <span className="leader" />
-        <span className="font-mono">{formatUsd(withoutCommitment)}/mo</span>
+        <span className="font-mono">{fmt(withoutCommitment)}/mo</span>
       </div>
       <div className="flex items-end text-sm font-semibold text-accent">
         <span>You save</span>
         <span className="leader" />
-        <span className="font-mono">{formatUsd(result.monthlySavings - commitment)}/mo</span>
+        <span className="font-mono">{fmt(result.monthlySavings - commitment)}/mo</span>
       </div>
       <p className="mt-2 text-sm text-muted">{reason(result)}</p>
 
@@ -115,7 +120,7 @@ function LineCard({ lr, index }: { lr: LineReport; index: number }) {
               <tr key={o.modelId} className="border-t border-line align-top">
                 <th scope="row" className="py-2 pr-3 font-medium">{o.name}</th>
                 <td className="py-2 pr-3">{o.tier}</td>
-                <td className="py-2 pr-3 font-mono">{formatUsd(o.monthly)}</td>
+                <td className="py-2 pr-3 font-mono">{fmt(o.monthly)}</td>
                 <td className="py-2 text-muted">{o.tradeoff}</td>
               </tr>
             ))}
@@ -126,7 +131,8 @@ function LineCard({ lr, index }: { lr: LineReport; index: number }) {
   );
 }
 
-export function ResultsView({ report }: { report: WorkloadReport }) {
+function ResultsBody({ report }: { report: WorkloadReport }) {
+  const { fmt, fmtRange } = useMoney();
   return (
     <div className="space-y-5">
       <p className="text-xs text-muted">
@@ -134,13 +140,13 @@ export function ResultsView({ report }: { report: WorkloadReport }) {
         <time dateTime="2026-12-15">15 December 2026</time>. Sources are listed in the project repository.
       </p>
       <div className="grid gap-3 sm:grid-cols-3">
-        <Headline label="You spend today" value={`${formatUsd(report.currentMonthly)}/mo`} />
+        <Headline label="You spend today" value={`${fmt(report.currentMonthly)}/mo`} />
         <Headline
           label="Savings a year (range)"
-          value={formatUsdRange(report.savingsLow * 12, report.savingsHigh * 12)}
+          value={fmtRange(report.savingsLow * 12, report.savingsHigh * 12)}
           tone="good"
         />
-        <Headline label="Optional commitment adds, up to" value={`${formatUsd(report.commitmentExtra * 12)} a year`} />
+        <Headline label="Optional commitment adds, up to" value={`${fmt(report.commitmentExtra * 12)} a year`} />
       </div>
 
       <p className="text-xs text-muted">
@@ -151,14 +157,14 @@ export function ResultsView({ report }: { report: WorkloadReport }) {
       {report.verdict === "low" && (
         <p className="rounded-2xl border border-warn bg-warn-soft p-4 text-sm">
           <strong>Honest answer: you are already close to efficient.</strong> We found about{" "}
-          {formatUsd(report.savingsHigh)} a month at most, so we will not invent more. The useful next step is to be told when
+          {fmt(report.savingsHigh)} a month at most, so we will not invent more. The useful next step is to be told when
           prices drop for your stack.
         </p>
       )}
       {report.verdict === "high" && (
         <p className="rounded-2xl border border-accent bg-accent-soft p-4 text-sm">
           <strong>Savings this large are worth a conversation.</strong> Meterline’s routing gateway and committed capacity
-          are built to capture more of the up to {formatUsd(report.savingsHigh)} a month. Ask for a call below.
+          are built to capture more of the up to {fmt(report.savingsHigh)} a month. Ask for a call below.
         </p>
       )}
 
@@ -193,5 +199,13 @@ export function ResultsView({ report }: { report: WorkloadReport }) {
         </ul>
       </section>
     </div>
+  );
+}
+
+export function ResultsView({ report }: { report: WorkloadReport }) {
+  return (
+    <CurrencyProvider>
+      <ResultsBody report={report} />
+    </CurrencyProvider>
   );
 }

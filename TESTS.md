@@ -1,6 +1,6 @@
 # Tests
 
-Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on every push to `main`. There are 59 tests in 12 files.
+Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on every push to `main`. There are 63 tests in 13 files.
 
 ## Cost engine (`src/lib/engine.test.ts`, 12 tests)
 
@@ -61,6 +61,13 @@ Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on e
 - a malformed token is rejected without touching the database
 - a matching unverified lead is confirmed with a single-row update
 - an unknown or already-used token matches nothing and is reported invalid
+
+## Currency display (`src/lib/currency.test.ts`, 4 tests)
+
+- USD output is unchanged
+- INR multiplies by the dated rate
+- INR uses Indian digit grouping (lakh), for example 1,85,827
+- ranges convert both ends
 
 ## Lead endpoint (`src/app/api/lead/route.test.ts`, 3 tests)
 

@@ -28,6 +28,8 @@ npm run lint && npm run typecheck && npm test
 
 The calculator also has a **token counter**: paste one typical prompt and reply and it fills in the token fields. It runs in the browser with one standard tokenizer (OpenAI's `o200k`), so nothing pasted is sent anywhere, and counts for other providers can differ by 10 to 20 percent. The 1 MB vocabulary downloads only when someone opens the counter.
 
+Results can be shown in US dollars or Indian rupees. The switch only changes display: prices and the engine stay in USD, and rupees are converted at a fixed, dated FBIL reference rate (`src/data/fx.ts`), so rupee figures are approximate. The home-page example, link previews and share cards stay in USD.
+
 No key is ever sent to the browser. The calculator never depends on any of them.
 
 ## Decisions
