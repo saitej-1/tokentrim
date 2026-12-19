@@ -1,6 +1,6 @@
 # Tests
 
-Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on every push to `main`. There are 64 tests in 13 files.
+Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on every push to `main`. There are 67 tests in 14 files.
 
 ## Cost engine (`src/lib/engine.test.ts`, 12 tests)
 
@@ -69,6 +69,12 @@ Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on e
 - INR multiplies by the dated rate
 - INR uses Indian digit grouping (lakh), for example 1,85,827
 - ranges convert both ends
+
+## Show the working (`src/lib/working.test.ts`, 3 tests)
+
+- a cheaper-model switch shows the real prices of the model it lands on
+- the savings stated in the working add up to the report's lever total
+- a lever that saved nothing shows no working
 
 ## Lead endpoint (`src/app/api/lead/route.test.ts`, 3 tests)
 

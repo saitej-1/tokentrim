@@ -30,6 +30,8 @@ export interface LeverStep {
   saving: number;
   costAfter: number;
   note: string;
+  /** The model mix after this step, so the report can show the exact price rows behind it. */
+  plan: { modelId: string; share: number }[];
 }
 
 export interface LineResult {
@@ -104,6 +106,8 @@ function monthlyCost(plan: Slice[], line: WorkloadLine, o: Opts): number {
  * Model changes come first, so caching/batch are only credited on the model we recommend
  * (not on one we just replaced), and the 20% commit discount applies to what is left.
  */
+const toIds = (p: Slice[]) => p.map((s) => ({ modelId: s.model.id, share: s.share }));
+
 export function analyseLine(line: WorkloadLine): LineResult {
   const current = findModel(line.modelId);
   if (!current) throw new Error(`Unknown model: ${line.modelId}`);
@@ -119,12 +123,12 @@ export function analyseLine(line: WorkloadLine): LineResult {
     const after = monthlyCost(nextPlan, line, nextOpts);
     // A lever that would not help is skipped, so a step never shows a negative saving.
     if (after < running) {
-      steps.push({ lever, saving: running - after, costAfter: after, note });
+      steps.push({ lever, saving: running - after, costAfter: after, note, plan: toIds(nextPlan) });
       plan = nextPlan;
       opts = nextOpts;
       running = after;
     } else {
-      steps.push({ lever, saving: 0, costAfter: running, note: "No saving available." });
+      steps.push({ lever, saving: 0, costAfter: running, note: "No saving available.", plan: toIds(plan) });
     }
   };
 
@@ -153,7 +157,7 @@ export function analyseLine(line: WorkloadLine): LineResult {
       `Route ${ROUTING_EASY_SHARE * 100}% of easy requests to ${small.name}.`,
     );
   } else {
-    steps.push({ lever: "routing", saving: 0, costAfter: running, note: "Not applicable." });
+    steps.push({ lever: "routing", saving: 0, costAfter: running, note: "Not applicable.", plan: toIds(plan) });
   }
 
   // 3. Caching: only on the models in the final plan.

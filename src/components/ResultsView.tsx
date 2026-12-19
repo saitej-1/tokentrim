@@ -3,6 +3,7 @@
 import { MODELS, findModel } from "@/data/models";
 import { COMMITTED_DISCOUNT, ROUTING_EASY_SHARE, allModelPrices, type Lever, type LineResult } from "@/lib/engine";
 import { useMoney, CurrencyProvider } from "@/components/Currency";
+import { Working } from "@/components/Working";
 import { LEVERS, type LineReport, type WorkloadReport } from "@/lib/report";
 
 const LEVER_LABEL: Record<Lever, string> = {
@@ -60,6 +61,9 @@ function LeverChart({ report }: { report: WorkloadReport }) {
               />
             </span>
             <span className="text-right font-mono">{fmt(report.byLever[l])}/mo</span>
+            <div className="col-span-3">
+              <Working report={report} lever={l} />
+            </div>
           </li>
         ))}
       </ul>

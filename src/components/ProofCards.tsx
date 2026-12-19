@@ -1,4 +1,5 @@
 import type { Lever } from "@/lib/engine";
+import { Working } from "@/components/Working";
 import { LEVERS, formatUsd, type WorkloadReport } from "@/lib/report";
 
 // "Show your working": each saving is a card with the number, the engine step behind it and where
@@ -38,6 +39,9 @@ export function ProofCards({ report }: { report: WorkloadReport }) {
                 <div><dt className="font-mono uppercase tracking-wider text-muted">Record</dt><dd>{w.record}</dd></div>
                 <div><dt className="font-mono uppercase tracking-wider text-muted">Source</dt><dd>{w.source}</dd></div>
               </dl>
+              <div className="mt-3">
+                <Working report={report} lever={lever} summary="Show the price rows" />
+              </div>
             </li>
           );
         })}

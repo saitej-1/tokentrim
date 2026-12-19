@@ -30,6 +30,8 @@ The calculator also has a **token counter**: paste one typical prompt and reply 
 
 Results can be shown in US dollars or Indian rupees. The switch only changes display: prices and the engine stay in USD, and rupees are converted at a fixed, dated FBIL reference rate (`src/data/fx.ts`), so rupee figures are approximate. The home-page example, link previews and share cards stay in USD.
 
+Every saving has a **Show the working** section that lists the exact price rows and arithmetic behind it (for example `40,000 requests x (2,500 in x $1 + 350 out x $5) / 1M`). It is built from the same engine steps as the numbers, so it cannot drift from them. The working is always in US dollars, even when the page is switched to rupees.
+
 No key is ever sent to the browser. The calculator never depends on any of them.
 
 ## Decisions
