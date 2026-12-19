@@ -1,4 +1,4 @@
-import { callIntakeModel, estimateWorstCaseUsd, MAX_INTAKE_CHARS, parseIntake } from "@/lib/intake";
+import { callIntakeModel, estimateWorstCaseUsd, intakeProvider, MAX_INTAKE_CHARS, parseIntake } from "@/lib/intake";
 import { clientIp, rateLimit, sameOrigin, spendCap } from "@/lib/guard";
 
 // Every failure here returns a plain message, and the page then falls back to the manual form.
@@ -25,8 +25,8 @@ export async function POST(req: Request) {
     return fail(`Keep it under ${MAX_INTAKE_CHARS} characters.`, 400);
   }
 
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) return fail("AI intake is not switched on here. Use the form below.", 503);
+  const provider = intakeProvider();
+  if (!provider) return fail("AI intake is not switched on here. Use the form below.", 503);
 
   // Reserve the worst-case cost first, so a burst of calls cannot overshoot the daily cap.
   const reserved = estimateWorstCaseUsd(description.length);
@@ -35,7 +35,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    const { text, costUsd } = await callIntakeModel(description, apiKey);
+    const { text, costUsd } = await callIntakeModel(description, provider.key, provider.kind);
     spendCap.adjust(costUsd - reserved);
     const parsed = parseIntake(text);
     if (!parsed.ok) {

@@ -2,7 +2,7 @@
 export const FAQ = [
   {
     q: "Is my data stored?",
-    a: "Your form stays in your browser. If you ask us to email a report, we store the email and details you type, and nothing else. Shared report links contain models and volumes only: no email, no company.",
+    a: "Your form stays in your browser. If you ask us to email a report, we store the email and details you type, and nothing else. Shared report links contain models and volumes only: no email, no company. If you use the describe box, that text is sent once to an AI service and not stored by us. On the free tier, Google may use it to improve its products, so keep it free of private details.",
   },
   {
     q: "How accurate is this?",

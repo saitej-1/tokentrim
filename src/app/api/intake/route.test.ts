@@ -37,6 +37,15 @@ describe("POST /api/intake", () => {
     expect(call).not.toHaveBeenCalled();
   });
 
+  it("uses Gemini when only a Gemini key is set", async () => {
+    delete process.env.ANTHROPIC_API_KEY;
+    process.env.GEMINI_API_KEY = "g";
+    call.mockResolvedValue({ text: JSON.stringify({ lines: [goodLine] }), costUsd: 0.01 });
+    expect((await post({ text: "40k chats a month" })).status).toBe(200);
+    expect(call).toHaveBeenCalledWith("40k chats a month", "g", "gemini");
+    delete process.env.GEMINI_API_KEY;
+  });
+
   it("falls back to the form (503) when no API key is set", async () => {
     delete process.env.ANTHROPIC_API_KEY;
     expect((await post({ text: "hello" })).status).toBe(503);

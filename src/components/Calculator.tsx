@@ -360,7 +360,7 @@ export default function Calculator() {
           1. Describe how you use AI (optional)
         </h2>
         <p className="mt-1 text-sm text-muted">
-          Say it your way. AI turns it into the form below, and you check every number before anything is calculated.
+          Say it your way. AI turns it into the form below, and you check every number before anything is calculated. Keep private details out of this box.
         </p>
         <label htmlFor="describe" className="sr-only">Describe how you use AI</label>
         <textarea

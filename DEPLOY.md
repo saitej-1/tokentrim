@@ -33,7 +33,8 @@ Everything here needs your own accounts, so it is yours to do. Never paste a key
 
 | Name | Value |
 |---|---|
-| `ANTHROPIC_API_KEY` | your key |
+| `GEMINI_API_KEY` | free key from Google AI Studio (used first). Optional if you set the Anthropic key |
+| `ANTHROPIC_API_KEY` | optional paid alternative; leave empty to use only Gemini |
 | `INTAKE_MODEL` | leave empty (default `claude-haiku-5-5`) |
 | `LLM_DAILY_CAP_USD` | `2` |
 | `SUPABASE_URL` | project URL |

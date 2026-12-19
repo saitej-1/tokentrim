@@ -9,7 +9,7 @@ export default function Page() {
       <h1 className="font-display text-3xl font-semibold">Privacy, in plain words</h1>
       <ul className="mt-6 list-disc space-y-3 pl-5">
         <li><strong>What you type in the form stays in your browser.</strong> We do not save it.</li>
-        <li>If you ask for the AI to read a description, that text is sent once to an AI service to fill the form. It is not stored by us.</li>
+        <li>If you ask for the AI to read a description, that text is sent once to an AI service (Google Gemini, on its free tier, or Anthropic) to fill the form. It is not stored by us. Do not type anything private: on the free tier, Google may use what it receives to improve its products. If you would rather not, skip the box and fill in the form yourself.</li>
         <li>If you ask for a report by email, we store your email, plus the company, role and spend range if you typed them, and a link to your report.</li>
         <li>We keep that for at most 12 months. You can delete it any time.</li>
         <li>Shared report links hold models and volumes only. They never hold your email or company.</li>

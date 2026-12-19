@@ -19,7 +19,9 @@ npm run lint && npm run typecheck && npm test
 
 | Variable | What it does | Without it |
 |---|---|---|
-| `ANTHROPIC_API_KEY` | Powers the plain-English intake (server side only) | Intake says "not switched on" and the manual form still works |
+| `GEMINI_API_KEY` | Free option: powers the plain-English intake with Google Gemini (server side only). Used first if set | Falls back to Anthropic, then to the built-in reader |
+| `GEMINI_MODEL` | Gemini model, default `gemini-3.8-flash` | Default is used |
+| `ANTHROPIC_API_KEY` | Paid option for the intake, used only if no Gemini key is set | The built-in reader and the manual form still work |
 | `INTAKE_MODEL` | Model for intake, default `claude-haiku-5-5` | Default is used |
 | `LLM_DAILY_CAP_USD` | Hard daily spend cap for intake, default `2` | Default is used |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Lead storage (run `supabase/schema.sql` once) | Lead form returns a friendly error; reports still work |

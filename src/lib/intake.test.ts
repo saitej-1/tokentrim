@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { buildSystemPrompt, estimateWorstCaseUsd, parseIntake } from "./intake";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { buildSystemPrompt, callIntakeModel, estimateWorstCaseUsd, GEMINI_NOTIONAL_CALL_USD, intakeProvider, parseIntake } from "./intake";
 
 const goodLine = {
   label: "Support bot",
@@ -59,5 +59,53 @@ describe("AI intake budget", () => {
   it("estimates a worst case far below the $5 daily limit for one call", () => {
     expect(estimateWorstCaseUsd(1000)).toBeGreaterThan(0);
     expect(estimateWorstCaseUsd(1000)).toBeLessThan(0.01);
+  });
+});
+
+describe("Gemini provider", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.ANTHROPIC_API_KEY;
+  });
+  const reply = (body: unknown, ok = true, status = 200) => vi.fn().mockResolvedValue({ ok, status, json: async () => body });
+  const text = JSON.stringify({ lines: [goodLine] });
+
+  it("prefers Gemini when its key is set, else Anthropic, else nothing", () => {
+    expect(intakeProvider()).toBeNull();
+    process.env.ANTHROPIC_API_KEY = "a";
+    expect(intakeProvider()).toEqual({ kind: "anthropic", key: "a" });
+    process.env.GEMINI_API_KEY = "g";
+    expect(intakeProvider()).toEqual({ kind: "gemini", key: "g" });
+  });
+
+  it("sends the key in a header (not the URL), asks for JSON, and reads the reply", async () => {
+    const f = reply({ candidates: [{ finishReason: "STOP", content: { parts: [{ text }] } }] });
+    vi.stubGlobal("fetch", f);
+    const out = await callIntakeModel("40k chats a month", "secret-key", "gemini");
+    const [url, init] = f.mock.calls[0];
+    expect(String(url)).toContain("models/gemini-3.8-flash:generateContent");
+    expect(String(url)).not.toContain("secret-key");
+    expect(init.headers["x-goog-api-key"]).toBe("secret-key");
+    const sent = JSON.parse(init.body);
+    expect(sent.generationConfig.responseMimeType).toBe("application/json");
+    expect(sent.contents[0].parts[0].text).toContain("<description>40k chats a month</description>");
+    expect(out.costUsd).toBe(GEMINI_NOTIONAL_CALL_USD);
+    expect(parseIntake(out.text).ok).toBe(true); // the reply passes the same schema check
+  });
+
+  it("throws on an HTTP error, a blocked answer, or a cut-off answer", async () => {
+    vi.stubGlobal("fetch", reply({}, false, 429));
+    await expect(callIntakeModel("x", "k", "gemini")).rejects.toThrow("429");
+    vi.stubGlobal("fetch", reply({ candidates: [{ finishReason: "SAFETY" }] }));
+    await expect(callIntakeModel("x", "k", "gemini")).rejects.toThrow("SAFETY");
+    vi.stubGlobal("fetch", reply({ candidates: [{ finishReason: "MAX_TOKENS", content: { parts: [{ text: "{" }] } }] }));
+    await expect(callIntakeModel("x", "k", "gemini")).rejects.toThrow("MAX_TOKENS");
+  });
+
+  it("returns empty text, which fails validation, when Gemini sends no candidates", async () => {
+    vi.stubGlobal("fetch", reply({}));
+    const out = await callIntakeModel("x", "k", "gemini");
+    expect(parseIntake(out.text).ok).toBe(false);
   });
 });

@@ -67,10 +67,51 @@ export function estimateWorstCaseUsd(descriptionChars: number): number {
   return costUsd(promptTokens, INTAKE_MAX_TOKENS);
 }
 
+export type Provider = "gemini" | "anthropic";
+
+// Gemini is preferred when its key is set, because its free tier costs nothing.
+export function intakeProvider(): { kind: Provider; key: string } | null {
+  if (process.env.GEMINI_API_KEY) return { kind: "gemini", key: process.env.GEMINI_API_KEY };
+  if (process.env.ANTHROPIC_API_KEY) return { kind: "anthropic", key: process.env.ANTHROPIC_API_KEY };
+  return null;
+}
+
+// The free tier has no dollar cost, so each call counts as this notional amount against the daily
+// cap instead. 1 cent against the default $2 cap is 200 calls a day, a safe ceiling for a free quota.
+export const GEMINI_NOTIONAL_CALL_USD = 0.01;
+
+async function callGemini(description: string, apiKey: string): Promise<{ text: string; costUsd: number }> {
+  const model = process.env.GEMINI_MODEL ?? "gemini-3.8-flash";
+  // Key in a header, not the URL, so it never lands in logs.
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: buildSystemPrompt() }] },
+      contents: [{ role: "user", parts: [{ text: `<description>${description}</description>` }] }],
+      // Extraction needs no deep thinking; "low" is the lowest level this model accepts.
+      generationConfig: { responseMimeType: "application/json", maxOutputTokens: INTAKE_MAX_TOKENS, thinkingConfig: { thinkingLevel: "LOW" } },
+    }),
+    signal: AbortSignal.timeout(INTAKE_TIMEOUT_MS),
+  });
+  const cost = GEMINI_NOTIONAL_CALL_USD;
+  if (!res.ok) throw Object.assign(new Error(`Gemini returned ${res.status}`), { costUsd: cost });
+  const data = (await res.json()) as {
+    candidates?: { finishReason?: string; content?: { parts?: { text?: string }[] } }[];
+  };
+  const cand = data.candidates?.[0];
+  if (cand?.finishReason && cand.finishReason !== "STOP") {
+    throw Object.assign(new Error(`Model stopped: ${cand.finishReason}`), { costUsd: cost });
+  }
+  return { text: cand?.content?.parts?.map((p) => p.text ?? "").join("") ?? "", costUsd: cost };
+}
+
 export async function callIntakeModel(
   description: string,
   apiKey: string,
+  provider: Provider = "anthropic",
 ): Promise<{ text: string; costUsd: number }> {
+  if (provider === "gemini") return callGemini(description, apiKey);
   // maxRetries 0: the spend cap reserves the cost of exactly one call, so no silent retries.
   const client = new Anthropic({ apiKey, maxRetries: 0, timeout: INTAKE_TIMEOUT_MS });
   const res = await client.messages.create({

@@ -1,6 +1,6 @@
 # Prompts
 
-There is exactly one prompt in the product: the plain-English intake. It runs on Claude Haiku 5.5 (`claude-haiku-5-5`, set by `INTAKE_MODEL`) with `effort: low`, one call, no retries.
+There is exactly one prompt in the product: the plain-English intake. It runs on Google Gemini 3.8 Flash (`gemini-3.8-flash`, free tier, set by `GEMINI_MODEL`) when `GEMINI_API_KEY` is set, otherwise on Claude Haiku 5.5 (`claude-haiku-5-5`, set by `INTAKE_MODEL`) with `effort: low`, one call, no retries.
 
 ## Why it is built this way
 

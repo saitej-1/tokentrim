@@ -1,6 +1,6 @@
 # Tests
 
-Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on every push to `main`. There are 102 tests in 19 files.
+Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on every push to `main`. There are 107 tests in 19 files.
 
 ## Cost engine (`src/lib/engine.test.ts`, 12 tests)
 
@@ -105,6 +105,16 @@ Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on e
 - translation, writing and analysis keep at least a strong (tier 2) main model
 - the trim lever shortens answers for writing and analysis but only prompts for translation and extraction
 - everyday wording ("we translate...", "pull names out of invoices", "marketing writes blog articles", "analysts use gemini for research") maps to the right use, and summarising and sorting still map correctly
+
+## Gemini provider (`intake.test.ts`, 4 tests; `route.test.ts`, 1 test)
+
+- Gemini is chosen when its key is set, then Anthropic, then nothing
+- the Google call puts the key in a header (never the URL), asks for JSON, and its reply passes the same schema check as Anthropic's
+- an HTTP error, a blocked answer or a cut-off answer is thrown, so the page falls back to the built-in reader
+- a reply with no candidates is rejected by validation
+- the intake route uses Gemini when only a Gemini key is set
+
+These use a mocked network. The real Google call has not been run yet, because it needs a key.
 
 ## Trim lever (`src/lib/engine.test.ts`, 4 tests)
 
