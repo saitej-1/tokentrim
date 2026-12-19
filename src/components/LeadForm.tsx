@@ -53,7 +53,7 @@ export function LeadForm({ token, verdict }: { token: string; verdict: "high" | 
       <p role="status" className="rounded-2xl border border-accent bg-accent-soft p-5 text-sm">
         {alert ? "You are on the list. " : "Saved. "}
         {status.emailed
-          ? "Check your inbox for the link."
+          ? "Check your inbox for the link, and click the confirm button in that email so we know it is you."
           : "We could not send the email yet, but the link above is your report and it will keep working."}
       </p>
     );

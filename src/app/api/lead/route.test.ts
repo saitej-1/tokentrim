@@ -40,3 +40,15 @@ describe("POST /api/lead", () => {
     expect(resendCalls).toHaveLength(1);
   });
 });
+
+describe("email verification", () => {
+  it("stores an unguessable token and puts the confirm link in the email", async () => {
+    const res = await (await post({ email: "owner@example.com", kind: "report", token })).json();
+    expect(res.verifyPending).toBe(true);
+    const stored = JSON.parse(String(fetchMock.mock.calls.find((c) => String(c[0]).includes("/leads"))![1].body));
+    expect(stored.verify_token).toMatch(/^[a-f0-9]{64}$/);
+    const mail = JSON.parse(String(fetchMock.mock.calls.find((c) => String(c[0]).includes("resend.com"))![1].body));
+    expect(mail.html).toContain(`/api/verify?t=${stored.verify_token}`);
+    expect(stored).not.toHaveProperty("verified_at");
+  });
+});

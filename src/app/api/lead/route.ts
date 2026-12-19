@@ -5,6 +5,9 @@ import { decodeWorkload } from "@/lib/share";
 
 const fail = (error: string, status: number) => Response.json({ error }, { status });
 
+// 64 hex characters from two random UUIDs: unguessable, and easy to validate on the way back in.
+export const newVerifyToken = () => (crypto.randomUUID() + crypto.randomUUID()).replace(/-/g, "");
+
 async function storeLead(row: Record<string, unknown>): Promise<"ok" | "unconfigured" | "failed"> {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -27,14 +30,14 @@ async function storeLead(row: Record<string, unknown>): Promise<"ok" | "unconfig
   }
 }
 
-async function sendReportEmail(to: string, link: string, kind: string): Promise<"sent" | "skipped" | "failed"> {
+async function sendReportEmail(to: string, link: string, confirmLink: string, kind: string): Promise<"sent" | "skipped" | "failed"> {
   const key = process.env.RESEND_API_KEY;
   if (!key) return "skipped";
   const subject = kind === "price-alert" ? "You are on the Tokentrim price-drop list" : "Your Tokentrim savings report";
   const html =
     kind === "price-alert"
-      ? `<p>We will email you when prices change for your stack.</p><p>Your report: <a href="${link}">${link}</a></p>`
-      : `<p>Here is your LLM cost report. The link is public, so share it freely.</p><p><a href="${link}">${link}</a></p>`;
+      ? `<p>We will email you when prices change for your stack.</p><p><strong>Please confirm this is your address:</strong> <a href="${confirmLink}">${confirmLink}</a></p><p>Your report: <a href="${link}">${link}</a></p>`
+      : `<p>Here is your LLM cost report. The link is public, so share it freely.</p><p><a href="${link}">${link}</a></p><p><strong>Please confirm this is your address:</strong> <a href="${confirmLink}">${confirmLink}</a></p>`;
   try {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -74,7 +77,9 @@ export async function POST(req: Request) {
   if (!lines) return fail("That report link is not valid.", 400);
   const report = analyseWorkload(lines);
 
+  const verifyToken = newVerifyToken();
   const stored = await storeLead({
+    verify_token: verifyToken,
     email: lead.email,
     company: lead.company || null,
     role: lead.role || null,
@@ -94,6 +99,6 @@ export async function POST(req: Request) {
     return Response.json({ saved: true, emailed: false });
   }
   const origin = process.env.NEXT_PUBLIC_SITE_URL ?? new URL(req.url).origin;
-  const emailed = await sendReportEmail(lead.email, `${origin}/r/${lead.token}`, lead.kind);
-  return Response.json({ saved: true, emailed: emailed === "sent" });
+  const emailed = await sendReportEmail(lead.email, `${origin}/r/${lead.token}`, `${origin}/api/verify?t=${verifyToken}`, lead.kind);
+  return Response.json({ saved: true, emailed: emailed === "sent", verifyPending: true });
 }

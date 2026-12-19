@@ -9,8 +9,19 @@ create table if not exists public.leads (
   kind text not null check (kind in ('report', 'price-alert')),
   wants_call boolean not null default false,
   report_token text not null,
-  monthly_savings numeric
+  monthly_savings numeric,
+  verify_token text unique,
+  verified_at timestamptz
 );
+
+-- For a table created before verification existed:
+alter table public.leads add column if not exists verify_token text unique;
+alter table public.leads add column if not exists verified_at timestamptz;
+
+-- Only addresses that clicked the confirm link count as leads. Use this view, not the raw table.
+create or replace view public.verified_leads as
+  select id, created_at, verified_at, email, company, role, spend_band, kind, wants_call, report_token, monthly_savings
+  from public.leads where verified_at is not null;
 
 -- Row level security on with no policies: the browser's public key can read and write nothing.
 -- Only the server, using the service role key, can add rows.

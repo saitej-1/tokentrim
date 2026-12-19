@@ -48,6 +48,10 @@ Next.js on Vercel gives server routes, a dynamic OG image and a free deployment 
 
 The first things that would break are the in-memory limits (they reset on every cold start) and the lack of lead de-duplication. Neither is a cost problem. The engine is arithmetic and scales with the CDN.
 
+## Email verification
+
+Anyone can type any email into the lead form, so a saved lead proves nothing. Each lead is stored with a random token and `verified_at` empty, and the email carries a confirm link (`/api/verify?t=...`). Clicking it sets `verified_at`. Sales should read the `verified_leads` view, never the raw table. Known limit: the confirm is a GET, so a mail scanner that opens links can confirm for the owner; that still proves the mailbox exists.
+
 ## Personal data
 
 The only personal data stored is what a visitor types into the lead form: email, and optionally company, role and a spend band. Purpose: send the report and, if they ticked the box or the savings are large, follow up about Meterline. Stored in one Supabase table that the browser cannot read (row-level security on, no policies). Retention: delete leads after 12 months unless the person became a customer. Deletion on request: delete the row by email. Both are manual today (TODO: set the 12-month reminder and add a one-line delete query to `supabase/schema.sql` comments). Nothing is sent to analytics, and shared report links never contain personal data.

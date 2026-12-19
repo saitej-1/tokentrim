@@ -1,6 +1,6 @@
 # Tests
 
-Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on every push to `main`. There are 55 tests in 11 files.
+Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on every push to `main`. There are 59 tests in 12 files.
 
 ## Cost engine (`src/lib/engine.test.ts`, 12 tests)
 
@@ -54,6 +54,13 @@ Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on e
 - a prompt larger than a model's input limit does not fit it
 - every model has a positive input limit
 - **no recommendation or top-three option ever exceeds its limit** at 1k, 130k, 300k, 900k and 1M input tokens
+
+## Email verification (`src/app/api/verify/route.test.ts`, 3 tests, plus 1 in the lead tests)
+
+- the lead gets an unguessable 64-character token, the confirm link is in the email, and the lead starts unverified
+- a malformed token is rejected without touching the database
+- a matching unverified lead is confirmed with a single-row update
+- an unknown or already-used token matches nothing and is reported invalid
 
 ## Lead endpoint (`src/app/api/lead/route.test.ts`, 3 tests)
 
