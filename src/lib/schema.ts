@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { findModel } from "@/data/models";
 
+// Skip zod's "can I use new Function?" probe. Our Content-Security-Policy forbids eval, and the probe
+// would be logged as a violation even though it is caught. Validation is identical, just not JIT-compiled.
+z.config({ jitless: true });
+
 export const TASKS = ["chat", "classification", "summarisation", "code", "rag", "agentic"] as const;
 export const QUALITIES = ["frontier", "good", "cheapest"] as const;
 

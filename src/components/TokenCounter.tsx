@@ -53,6 +53,7 @@ export function TokenCounter({ onApply }: { onApply: (input: number, output: num
           <label className="text-sm" htmlFor="sample-prompt">Typical prompt (system prompt plus user message)</label>
           <textarea
             id="sample-prompt"
+            placeholder="Paste one real example of what you send the AI, for example: You are a helpful support agent. Customer says: my order has not arrived."
             name="sample-prompt"
             autoComplete="off"
             spellCheck={false}
@@ -67,6 +68,7 @@ export function TokenCounter({ onApply }: { onApply: (input: number, output: num
           <label className="text-sm" htmlFor="sample-reply">Typical reply</label>
           <textarea
             id="sample-reply"
+            placeholder="Paste one real example of what the AI sends back, for example: Sorry about that! I have checked and your order ships tomorrow."
             name="sample-reply"
             autoComplete="off"
             spellCheck={false}

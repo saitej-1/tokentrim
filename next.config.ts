@@ -24,6 +24,12 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        // A report page and its preview image depend only on the link, so a shared CDN can keep them.
+        // That removes repeat server work and the per-request image rendering cost.
+        source: "/r/:token*",
+        headers: [{ key: "Cache-Control", value: "public, s-maxage=86400, stale-while-revalidate=604800" }],
+      },
+      {
         source: "/(.*)",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },

@@ -70,15 +70,15 @@ export function LeadForm({ token, verdict }: { token: string; verdict: "high" | 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <label className="text-sm sm:col-span-2">
           Email (required)
-          <input name="email" type="email" required maxLength={254} autoComplete="email" className={field} />
+          <input name="email" type="email" placeholder="you@company.com" required maxLength={254} autoComplete="email" className={field} />
         </label>
         <label className="text-sm">
           Company (optional)
-          <input name="company" type="text" maxLength={100} autoComplete="organization" className={field} />
+          <input name="company" type="text" placeholder="for example Acme Ltd" maxLength={100} autoComplete="organization" className={field} />
         </label>
         <label className="text-sm">
           Your role (optional)
-          <input name="role" type="text" maxLength={100} autoComplete="organization-title" className={field} />
+          <input name="role" type="text" placeholder="for example Product manager" maxLength={100} autoComplete="organization-title" className={field} />
         </label>
         <label className="text-sm sm:col-span-2">
           Monthly LLM spend (optional)

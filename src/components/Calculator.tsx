@@ -1,7 +1,7 @@
 "use client";
 
 import { TokenCounter } from "@/components/TokenCounter";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { EXAMPLE_DESCRIPTION, EXAMPLE_LINES } from "@/data/example";
 import { MODELS, type Provider } from "@/data/models";
 import {
@@ -14,9 +14,10 @@ import {
   type FormLine,
 } from "@/lib/form";
 import { MAX_INTAKE_CHARS } from "@/lib/intake";
-import { MAX_MONTHLY_SPEND_USD, analyseWorkload, formatUsd, withinSpendCap, type WorkloadReport } from "@/lib/report";
+import { MAX_MONTHLY_SPEND_USD, analyseWorkload, formatUsd, formatUsdRange, withinSpendCap, type WorkloadReport } from "@/lib/report";
 import { IntakeSchema, QUALITIES, TASKS, type LineField } from "@/lib/schema";
 import { encodeWorkload } from "@/lib/share";
+import { liveEstimate } from "@/lib/live";
 import { LeadForm } from "./LeadForm";
 import { ResultsView } from "./ResultsView";
 
@@ -56,6 +57,13 @@ const SIZES = [
 function Help({ children }: { children: React.ReactNode }) {
   return <p className="mt-1 text-xs text-muted">{children}</p>;
 }
+
+const DESCRIBE_IDEAS = [
+  { label: "Customer support bot", text: "Our support chatbot answers about 20,000 customer questions a month. It uses ChatGPT and replies are short." },
+  { label: "Summarising documents", text: "We summarise about 5,000 long reports a month with Claude. Each report is around ten pages." },
+  { label: "Writing code", text: "Our developers use an AI coding assistant, roughly 50,000 requests a month, mostly writing and fixing code." },
+  { label: "Sorting emails", text: "Every night an AI sorts about 100,000 emails into categories. Nothing about it is urgent." },
+] as const;
 
 interface Saved {
   lines: FormLine[];
@@ -134,8 +142,15 @@ function LineEditor({
         </div>
         <div>
           <Label id={id("req")} guessed={guessed("requestsPerMonth")}>How many times a month is it used?</Label>
-          <input id={id("req")} name="req" autoComplete="off" spellCheck={false} className={cls("requestsPerMonth")} inputMode="numeric" value={line.requests} onChange={(e) => set("requests", e.target.value, "requestsPerMonth")} />
-          <Help>Each question, chat or document counts as one.</Help>
+          <input id={id("req")} name="req" placeholder="for example 40000" autoComplete="off" spellCheck={false} className={cls("requestsPerMonth")} inputMode="numeric" value={line.requests} onChange={(e) => set("requests", e.target.value, "requestsPerMonth")} />
+          <div className="mt-1.5 flex flex-wrap gap-1.5" role="group" aria-label="Quick picks for monthly use">
+            {[["1,000", "1000"], ["10,000", "10000"], ["100,000", "100000"], ["1 million", "1000000"]].map(([label, v]) => (
+              <button key={v} type="button" onClick={() => set("requests", v, "requestsPerMonth")} className="rounded-full border border-line px-2.5 py-0.5 text-xs hover:border-ink">
+                {label}
+              </button>
+            ))}
+          </div>
+          <Help>Each question, chat or document counts as one. Not sure? Tap a guess.</Help>
         </div>
         <div>
           <Label id={id("task")} guessed={guessed("task")}>What is it used for?</Label>
@@ -194,21 +209,21 @@ function LineEditor({
         </div>
           <div>
             <Label id={id("in")} guessed={guessed("inputTokens")}>Exact size of what you send (tokens)</Label>
-            <input id={id("in")} name="in" autoComplete="off" spellCheck={false} className={cls("inputTokens")} inputMode="numeric" value={line.input} onChange={(e) => set("input", e.target.value, "inputTokens")} />
+            <input id={id("in")} name="in" placeholder="for example 1500" autoComplete="off" spellCheck={false} className={cls("inputTokens")} inputMode="numeric" value={line.input} onChange={(e) => set("input", e.target.value, "inputTokens")} />
             <Help>A token is about three-quarters of a word.</Help>
           </div>
           <div>
             <Label id={id("out")} guessed={guessed("outputTokens")}>Exact size of the answer (tokens)</Label>
-            <input id={id("out")} name="out" autoComplete="off" spellCheck={false} className={cls("outputTokens")} inputMode="numeric" value={line.output} onChange={(e) => set("output", e.target.value, "outputTokens")} />
+            <input id={id("out")} name="out" placeholder="for example 400" autoComplete="off" spellCheck={false} className={cls("outputTokens")} inputMode="numeric" value={line.output} onChange={(e) => set("output", e.target.value, "outputTokens")} />
           </div>
           <div>
             <Label id={id("cache")} guessed={guessed("cachedPrefixShare")}>How much of each request is the same every time? (%)</Label>
-            <input id={id("cache")} name="cache" autoComplete="off" spellCheck={false} className={cls("cachedPrefixShare")} inputMode="numeric" value={line.cachePct} onChange={(e) => set("cachePct", e.target.value, "cachedPrefixShare")} />
+            <input id={id("cache")} name="cache" placeholder="for example 60, or 0 if none" autoComplete="off" spellCheck={false} className={cls("cachedPrefixShare")} inputMode="numeric" value={line.cachePct} onChange={(e) => set("cachePct", e.target.value, "cachedPrefixShare")} />
             <Help>For example, standing instructions you send every time. Providers charge less to reuse that text.</Help>
           </div>
           <div>
             <Label id={id("batch")} guessed={guessed("batchableShare")}>How much of the work is not urgent? (%)</Label>
-            <input id={id("batch")} name="batch" autoComplete="off" spellCheck={false} className={cls("batchableShare")} inputMode="numeric" value={line.batchPct} onChange={(e) => set("batchPct", e.target.value, "batchableShare")} />
+            <input id={id("batch")} name="batch" placeholder="for example 30, or 0 if none" autoComplete="off" spellCheck={false} className={cls("batchableShare")} inputMode="numeric" value={line.batchPct} onChange={(e) => set("batchPct", e.target.value, "batchableShare")} />
             <Help>Work that can wait up to a day can run in a cheaper overnight batch.</Help>
           </div>
         </div>
@@ -283,6 +298,14 @@ export default function Calculator() {
     }
   }
 
+  // Live estimate: recomputed shortly after typing stops, so it never flickers per keystroke.
+  const [liveLines, setLiveLines] = useState(lines);
+  useEffect(() => {
+    const t = setTimeout(() => setLiveLines(lines), 400);
+    return () => clearTimeout(t);
+  }, [lines]);
+  const live = useMemo(() => liveEstimate(liveLines), [liveLines]);
+
   function calculate() {
     const converted = lines.map(toWorkloadLine);
     const bad = converted.findIndex((c) => !c.ok);
@@ -331,7 +354,15 @@ export default function Calculator() {
           placeholder="We run a support bot on GPT-4-class models, about 40k chats a month, long system prompt, and a nightly job that tags 200k tickets…"
           className={`${input} mt-3`}
         />
-        <div className="mt-2 flex flex-wrap items-center gap-3">
+        <div className="mt-2 flex flex-wrap items-center gap-2" role="group" aria-label="Example descriptions to start from">
+          <span className="text-xs text-muted">Tap an idea:</span>
+          {DESCRIBE_IDEAS.map((i) => (
+            <button key={i.label} type="button" onClick={() => setText(i.text)} className="rounded-full border border-line px-2.5 py-0.5 text-xs hover:border-ink">
+              {i.label}
+            </button>
+          ))}
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-3">
           <button
             type="button"
             onClick={runIntake}
@@ -384,6 +415,19 @@ export default function Calculator() {
         </div>
         <div aria-live="polite">
           {error && <p className="rounded-lg bg-warn-soft p-3 text-sm text-warn">{error}</p>}
+        </div>
+        <div role="status" className="rounded-xl border border-line bg-paper px-4 py-3 text-sm" data-testid="live-estimate">
+          {live ? (
+            <>
+              <span className="text-muted">Live estimate: you spend about </span>
+              <strong className="font-mono">{formatUsd(live.monthly)}/mo</strong>
+              <span className="text-muted"> and could save </span>
+              <strong className="font-mono text-accent">{formatUsdRange(live.yearlyLow, live.yearlyHigh)}</strong>
+              <span className="text-muted"> a year. Press the button for the full breakdown.</span>
+            </>
+          ) : (
+            <span className="text-muted">Fill in how many times a month it is used, and your savings estimate appears here as you type.</span>
+          )}
         </div>
         <button
           type="button"

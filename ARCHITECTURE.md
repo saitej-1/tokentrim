@@ -71,3 +71,7 @@ Checked: `npm audit` (0 known vulnerabilities), a search of the repo and the bui
 | Secrets | Server-only environment variables. No key reaches the client bundle. The database accepts only the service-role key; row level security blocks the public key. |
 
 Known limits, unchanged: per-instance in-memory rate limits (use a shared store before real traffic); `x-forwarded-for` can be faked off Vercel; CSP keeps `'unsafe-inline'` for scripts because Next.js inlines its bootstrap (a nonce setup would remove it); the confirm link is a GET that a mail scanner can open.
+
+## Live estimate and caching
+
+The form shows a live savings estimate 400 ms after typing stops. It calls the same `analyseWorkload` as the report, in the browser, so there is no server cost and the two numbers always agree. Share pages (`/r/...`) and their preview images depend only on the link, so they are sent with `s-maxage=86400` and `stale-while-revalidate`: a CDN serves repeats without rendering again. Zod runs in `jitless` mode so the strict Content-Security-Policy (no `eval`) produces no browser warnings.

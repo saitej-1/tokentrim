@@ -1,6 +1,6 @@
 # Tests
 
-Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on every push to `main`. There are 81 tests in 17 files.
+Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on every push to `main`. There are 85 tests in 18 files.
 
 ## Cost engine (`src/lib/engine.test.ts`, 12 tests)
 
@@ -90,6 +90,13 @@ Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on e
 - a valid token deletes its row, then every row for that email
 - a used or unknown link says so, and the "lost the email" form answers identically whether or not the address is held
 - the same-origin check allows this site and header-less clients and blocks other origins and `sec-fetch-site: cross-site`
+
+## Live estimate (`src/lib/live.test.ts`, 4 tests)
+
+- empty form gives no estimate
+- the live number matches the full report for the same lines
+- an unfinished line is skipped, not an error
+- an absurd volume gives no estimate instead of a silly number
 
 ## Lead endpoint (`src/app/api/lead/route.test.ts`, 3 tests)
 
