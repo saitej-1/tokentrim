@@ -28,16 +28,29 @@ export async function db(path: string, init: { method: string; body?: unknown; r
   return init.returning ? ((await res.json()) as Record<string, unknown>[]) : [];
 }
 
+// True if some mail provider is configured. Brevo (free, no domain needed) wins over Resend.
+export const mailConfigured = () => Boolean(process.env.BREVO_API_KEY || process.env.RESEND_API_KEY);
+
 export async function sendMail(to: string, subject: string, html: string): Promise<boolean> {
-  const key = process.env.RESEND_API_KEY;
-  if (!key) return false;
+  const brevoKey = process.env.BREVO_API_KEY;
+  const resendKey = process.env.RESEND_API_KEY;
+  if (!brevoKey && !resendKey) return false;
   try {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-      body: JSON.stringify({ from: process.env.RESEND_FROM ?? "Tokentrim <onboarding@resend.dev>", to, subject, html }),
-      signal: AbortSignal.timeout(8000),
-    });
+    const res = brevoKey
+      ? await fetch("https://api.brevo.com/v3/smtp/email", {
+          method: "POST",
+          headers: { "api-key": brevoKey, "content-type": "application/json", accept: "application/json" },
+          // The sender address must be one verified in Brevo (Senders & IP).
+          body: JSON.stringify({ sender: { name: "Tokentrim", email: process.env.MAIL_FROM_EMAIL }, to: [{ email: to }], subject, htmlContent: html }),
+          signal: AbortSignal.timeout(8000),
+        })
+      : await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: { authorization: `Bearer ${resendKey}`, "content-type": "application/json" },
+          body: JSON.stringify({ from: process.env.RESEND_FROM ?? "Tokentrim <onboarding@resend.dev>", to, subject, html }),
+          signal: AbortSignal.timeout(8000),
+        });
+    if (!res.ok) console.error("mail failed:", res.status, (await res.text().catch(() => "")).slice(0, 200));
     return res.ok;
   } catch {
     return false;

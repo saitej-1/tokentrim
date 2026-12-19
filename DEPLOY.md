@@ -39,7 +39,9 @@ Everything here needs your own accounts, so it is yours to do. Never paste a key
 | `LLM_DAILY_CAP_USD` | `2` |
 | `SUPABASE_URL` | project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | service role key |
-| `RESEND_API_KEY` | key |
+| `BREVO_API_KEY` | Brevo key (SMTP & API, API keys). Mails anyone, no domain needed |
+| `MAIL_FROM_EMAIL` | the sender address you verified in Brevo |
+| `RESEND_API_KEY` | optional fallback key |
 | `RESEND_FROM` | verified sender, or leave empty for the default |
 | `NEXT_PUBLIC_SITE_URL` | the deployed URL, no trailing slash (set after the first deploy, then redeploy) |
 

@@ -25,7 +25,8 @@ npm run lint && npm run typecheck && npm test
 | `INTAKE_MODEL` | Model for intake, default `claude-haiku-5-5` | Default is used |
 | `LLM_DAILY_CAP_USD` | Hard daily spend cap for intake, default `2` | Default is used |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Lead storage (run `supabase/schema.sql` once) | Lead form returns a friendly error; reports still work |
-| `RESEND_API_KEY`, `RESEND_FROM` | Emails the report link | Lead is saved, no email sent |
+| `BREVO_API_KEY`, `MAIL_FROM_EMAIL` | Emails the report link to anyone (free, no domain; the sender address must be verified in Brevo) | Falls back to Resend, else no email |
+| `RESEND_API_KEY`, `RESEND_FROM` | Alternative sender. Without a verified domain it only mails its own account | Lead is saved, no email sent |
 | `NEXT_PUBLIC_SITE_URL` | Absolute URL used in share cards | Falls back to localhost |
 
 The calculator also has a **token counter**: paste one typical prompt and reply and it fills in the token fields. It runs in the browser with one standard tokenizer (OpenAI's `o200k`), so nothing pasted is sent anywhere, and counts for other providers can differ by 10 to 20 percent. The 1 MB vocabulary downloads only when someone opens the counter.
