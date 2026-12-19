@@ -1,6 +1,6 @@
 # Tests
 
-Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on every push to `main`. There are 73 tests in 15 files.
+Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on every push to `main`. There are 81 tests in 17 files.
 
 ## Cost engine (`src/lib/engine.test.ts`, 12 tests)
 
@@ -82,6 +82,14 @@ Run everything with `npm test` (Vitest). CI runs lint, type-check and tests on e
 - a factor of 1 reproduces the report, and costs and savings grow in proportion to volume
 - scaled volume never exceeds the schema's request ceiling
 - the Markdown has one row per line, states the assumptions, and keeps the commitment out of the range
+
+## Data deletion and cross-site protection (`src/app/api/forget*/route.test.ts`, 8 tests)
+
+- a delete token that is not 64 hex characters is refused before the database is touched, including an injection-shaped string
+- a POST that comes from another website is refused with 403
+- a valid token deletes its row, then every row for that email
+- a used or unknown link says so, and the "lost the email" form answers identically whether or not the address is held
+- the same-origin check allows this site and header-less clients and blocks other origins and `sec-fetch-site: cross-site`
 
 ## Lead endpoint (`src/app/api/lead/route.test.ts`, 3 tests)
 

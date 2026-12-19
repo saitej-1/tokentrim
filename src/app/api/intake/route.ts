@@ -1,11 +1,12 @@
 import { callIntakeModel, estimateWorstCaseUsd, MAX_INTAKE_CHARS, parseIntake } from "@/lib/intake";
-import { clientIp, rateLimit, spendCap } from "@/lib/guard";
+import { clientIp, rateLimit, sameOrigin, spendCap } from "@/lib/guard";
 
 // Every failure here returns a plain message, and the page then falls back to the manual form.
 // The calculator never depends on this endpoint.
 const fail = (error: string, status: number) => Response.json({ error }, { status });
 
 export async function POST(req: Request) {
+  if (!sameOrigin(req)) return fail("Request blocked.", 403);
   if (!rateLimit(`intake:${clientIp(req)}`, 5, 10 * 60_000)) {
     return fail("Too many requests. Wait a few minutes, or fill in the form yourself.", 429);
   }

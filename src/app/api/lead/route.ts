@@ -1,4 +1,4 @@
-import { clientIp, rateLimit } from "@/lib/guard";
+import { clientIp, rateLimit, sameOrigin } from "@/lib/guard";
 import { analyseWorkload } from "@/lib/report";
 import { LeadSchema } from "@/lib/schema";
 import { decodeWorkload } from "@/lib/share";
@@ -30,14 +30,14 @@ async function storeLead(row: Record<string, unknown>): Promise<"ok" | "unconfig
   }
 }
 
-async function sendReportEmail(to: string, link: string, confirmLink: string, kind: string): Promise<"sent" | "skipped" | "failed"> {
+async function sendReportEmail(to: string, link: string, confirmLink: string, forgetLink: string, kind: string): Promise<"sent" | "skipped" | "failed"> {
   const key = process.env.RESEND_API_KEY;
   if (!key) return "skipped";
   const subject = kind === "price-alert" ? "You are on the Tokentrim price-drop list" : "Your Tokentrim savings report";
   const html =
     kind === "price-alert"
-      ? `<p>We will email you when prices change for your stack.</p><p><strong>Please confirm this is your address:</strong> <a href="${confirmLink}">${confirmLink}</a></p><p>Your report: <a href="${link}">${link}</a></p>`
-      : `<p>Here is your AI cost report. The link is public, so share it freely.</p><p><a href="${link}">${link}</a></p><p><strong>Please confirm this is your address:</strong> <a href="${confirmLink}">${confirmLink}</a></p>`;
+      ? `<p>We will email you when prices change for your stack.</p><p><strong>Please confirm this is your address:</strong> <a href="${confirmLink}">${confirmLink}</a></p><p>Your report: <a href="${link}">${link}</a></p><p>Want your details deleted? <a href="${forgetLink}">Delete my data</a></p>`
+      : `<p>Here is your AI cost report. The link is public, so share it freely.</p><p><a href="${link}">${link}</a></p><p><strong>Please confirm this is your address:</strong> <a href="${confirmLink}">${confirmLink}</a></p><p>Want your details deleted? <a href="${forgetLink}">Delete my data</a></p>`;
   try {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -52,6 +52,7 @@ async function sendReportEmail(to: string, link: string, confirmLink: string, ki
 }
 
 export async function POST(req: Request) {
+  if (!sameOrigin(req)) return fail("Request blocked.", 403);
   if (!rateLimit(`lead:${clientIp(req)}`, 5, 60 * 60_000)) {
     return fail("Too many sign-ups from this connection. Try again later.", 429);
   }
@@ -80,7 +81,7 @@ export async function POST(req: Request) {
   const verifyToken = newVerifyToken();
   const stored = await storeLead({
     verify_token: verifyToken,
-    email: lead.email,
+    email: lead.email.toLowerCase(),
     company: lead.company || null,
     role: lead.role || null,
     spend_band: lead.spendBand ?? null,
@@ -99,6 +100,6 @@ export async function POST(req: Request) {
     return Response.json({ saved: true, emailed: false });
   }
   const origin = process.env.NEXT_PUBLIC_SITE_URL ?? new URL(req.url).origin;
-  const emailed = await sendReportEmail(lead.email, `${origin}/r/${lead.token}`, `${origin}/api/verify?t=${verifyToken}`, lead.kind);
+  const emailed = await sendReportEmail(lead.email, `${origin}/r/${lead.token}`, `${origin}/api/verify?t=${verifyToken}`, `${origin}/forget?t=${verifyToken}`, lead.kind);
   return Response.json({ saved: true, emailed: emailed === "sent", verifyPending: true });
 }

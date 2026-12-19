@@ -55,3 +55,19 @@ Anyone can type any email into the lead form, so a saved lead proves nothing. Ea
 ## Personal data
 
 The only personal data stored is what a visitor types into the lead form: email, and optionally company, role and a spend band. Purpose: send the report and, if they ticked the box or the savings are large, follow up about Meterline. Stored in one Supabase table that the browser cannot read (row-level security on, no policies). Retention: delete leads after 12 months unless the person became a customer. Deletion on request: delete the row by email. Both are manual today (TODO: set the 12-month reminder and add a one-line delete query to `supabase/schema.sql` comments). Nothing is sent to analytics, and shared report links never contain personal data.
+
+## Security review (19 December 2026)
+
+Checked: `npm audit` (0 known vulnerabilities), a search of the repo and the built client for keys, every API route's input handling, and the response headers.
+
+| Risk | What we do |
+|---|---|
+| Cross-site form posts (CSRF) | `sameOrigin()` refuses any POST whose `Origin` is another site or whose `Sec-Fetch-Site` is `cross-site`. There are no cookies or sessions to ride on. |
+| Injection into the database | Tokens are checked against `^[a-f0-9]{64}$` before use. Emails are validated by schema, lower-cased and URL-encoded in filters. All other fields go in the JSON body, never into a query string. |
+| Script injection (XSS) | React escapes all output. A Content-Security-Policy limits scripts, styles, images and connections to this site, forbids plugins, framing and foreign form targets. |
+| Clickjacking, sniffing, downgrade | `frame-ancestors 'none'`, `X-Frame-Options`, `nosniff`, HSTS for two years. |
+| Email abuse | One email per address per day, per-IP limits, honeypot field, double opt-in. |
+| Data we hold | Delete-my-data by secret link or by asking for the link (same answer whether or not the address exists, so the list cannot be probed). `/privacy` states what is stored. |
+| Secrets | Server-only environment variables. No key reaches the client bundle. The database accepts only the service-role key; row level security blocks the public key. |
+
+Known limits, unchanged: per-instance in-memory rate limits (use a shared store before real traffic); `x-forwarded-for` can be faked off Vercel; CSP keeps `'unsafe-inline'` for scripts because Next.js inlines its bootstrap (a nonce setup would remove it); the confirm link is a GET that a mail scanner can open.

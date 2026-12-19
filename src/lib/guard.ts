@@ -55,3 +55,19 @@ export function createSpendCap(capUsd: number) {
 // Default is $2 a day, well under the brief's $5 limit, so other instances and a retry
 // storm still leave headroom.
 export const spendCap = createSpendCap(Number(process.env.LLM_DAILY_CAP_USD ?? 2));
+
+/**
+ * Blocks cross-site POSTs (CSRF). Browsers always send Origin on a cross-site POST, so if it is
+ * present it must be this site. Non-browser clients send none and cannot ride on a user's session,
+ * because this app has no sessions or cookies.
+ */
+export function sameOrigin(req: Request): boolean {
+  if (req.headers.get("sec-fetch-site") === "cross-site") return false;
+  const origin = req.headers.get("origin");
+  if (!origin) return true;
+  const allowed = new Set<string>([new URL(req.url).origin]);
+  const host = req.headers.get("host");
+  if (host) allowed.add(`https://${host}`).add(`http://${host}`);
+  if (process.env.NEXT_PUBLIC_SITE_URL) allowed.add(new URL(process.env.NEXT_PUBLIC_SITE_URL).origin);
+  return allowed.has(origin);
+}

@@ -39,6 +39,9 @@ export function SiteFooter() {
   return (
     <footer className="border-t border-line px-5 py-8 text-center text-sm text-muted">
       <p>Tokentrim is an independent estimate tool. Prices change; check the provider before you buy.</p>
+      <p className="mt-2">
+        <a className="underline" href="/privacy">Privacy</a> · <a className="underline" href="/forget">Delete my data</a>
+      </p>
     </footer>
   );
 }
