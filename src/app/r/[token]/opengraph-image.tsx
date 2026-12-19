@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 import { analyseWorkload, formatUsd, formatUsdRange } from "@/lib/report";
 import { decodeWorkload } from "@/lib/share";
 
-export const alt = "An LLM cost savings report from Tokentrim";
+export const alt = "An AI cost savings report from Tokentrim";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -19,7 +19,7 @@ export default async function Image({ params }: { params: Promise<{ token: strin
   const caption = !report
     ? "Tokentrim"
     : report.savingsHigh >= 1
-      ? "possible savings a year on LLM costs"
+      ? "possible savings a year on AI costs"
       : "no honest savings to find";
   const detail = report ? `${formatUsd(report.currentMonthly)} a month  to  ${formatUsd(report.currentMonthly - report.savingsHigh)} a month at best` : "";
 

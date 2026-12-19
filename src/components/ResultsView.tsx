@@ -3,6 +3,7 @@
 import { MODELS, findModel } from "@/data/models";
 import { COMMITTED_DISCOUNT, ROUTING_EASY_SHARE, allModelPrices, type Lever, type LineResult } from "@/lib/engine";
 import { useMoney, CurrencyProvider } from "@/components/Currency";
+import { Spotlight } from "@/components/Spotlight";
 import { ReportTools } from "@/components/ReportTools";
 import { Working } from "@/components/Working";
 import { LEVERS, type LineReport, type WorkloadReport } from "@/lib/report";
@@ -32,7 +33,7 @@ function reason(r: LineResult): string {
 
 function Headline({ label, value, tone }: { label: string; value: string; tone?: "good" }) {
   return (
-    <div className="rounded-2xl border border-line bg-card p-5">
+    <div className="spot rounded-2xl border border-line bg-card p-5">
       <p className="text-sm text-muted">{label}</p>
       <p
         className={`mt-1 font-mono text-2xl font-semibold tracking-tight sm:text-3xl ${tone === "good" ? "text-accent" : ""}`}
@@ -47,7 +48,7 @@ function LeverChart({ report }: { report: WorkloadReport }) {
   const { fmt } = useMoney();
   const max = Math.max(...LEVERS.map((l) => report.byLever[l]), 0.0001);
   return (
-    <section aria-labelledby="chart-h" className="rounded-2xl border border-line bg-card p-5">
+    <section aria-labelledby="chart-h" className="spot rounded-2xl border border-line bg-card p-5">
       <h3 id="chart-h" className="font-display text-xl font-semibold">
         Where the savings come from
       </h3>
@@ -82,7 +83,7 @@ function LineCard({ lr, index }: { lr: LineReport; index: number }) {
   const commitment = result.steps.filter((x) => x.lever === "committed").reduce((t, x) => t + x.saving, 0);
   const withoutCommitment = result.optimisedMonthly + commitment;
   return (
-    <article className="rounded-2xl border border-line bg-card p-5">
+    <article className="spot rounded-2xl border border-line bg-card p-5">
       <h4 className="font-display text-lg font-semibold">
         Line {index + 1}: {name(line.modelId)}
         <span className="ml-2 text-sm font-normal text-muted">
@@ -174,7 +175,7 @@ function ResultsBody({ report }: { report: WorkloadReport }) {
   const top = [...LEVERS].filter((l) => l !== "committed").sort((a, b) => report.byLever[b] - report.byLever[a])[0];
   return (
     <div className="space-y-5">
-      <p className="rounded-2xl border border-line bg-card p-5 text-base">
+      <p className="spot rounded-2xl border border-line bg-card p-5 text-base">
         <strong>In plain words:</strong> you spend about {fmt(report.currentMonthly)} a month on AI.{" "}
         {report.savingsHigh >= 1
           ? `The biggest saving is to ${LEVER_LABEL[top].replace(/^./, (c) => c.toLowerCase())}, worth about ${fmt(report.byLever[top])} a month. Everything below shows how we got there.`
@@ -225,7 +226,7 @@ function ResultsBody({ report }: { report: WorkloadReport }) {
         ))}
       </section>
 
-      <section aria-labelledby="assume-h" className="rounded-2xl border border-line bg-card p-5 text-sm">
+      <section aria-labelledby="assume-h" className="spot rounded-2xl border border-line bg-card p-5 text-sm">
         <h3 id="assume-h" className="font-display text-lg font-semibold">
           What we assumed
         </h3>
@@ -251,6 +252,7 @@ function ResultsBody({ report }: { report: WorkloadReport }) {
 export function ResultsView({ report }: { report: WorkloadReport }) {
   return (
     <CurrencyProvider>
+      <Spotlight />
       <ResultsBody report={report} />
     </CurrencyProvider>
   );

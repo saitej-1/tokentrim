@@ -14,8 +14,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const r = analyseWorkload(lines);
   const title =
     r.savingsHigh >= 1
-      ? `Could save ${formatUsdRange(r.savingsLow * 12, r.savingsHigh * 12)} a year on LLM costs`
-      : "An LLM cost report: already efficient";
+      ? `Could save ${formatUsdRange(r.savingsLow * 12, r.savingsHigh * 12)} a year on AI costs`
+      : "An AI cost report: already efficient";
   const description = `From ${formatUsd(r.currentMonthly)} to ${formatUsd(r.currentMonthly - r.savingsHigh)} a month at best. See what changes and why, with sources.`;
   return {
     title,
@@ -38,7 +38,7 @@ export default async function SharedReport({ params }: Props) {
       <p className="font-display text-lg font-semibold">
         <Link href="/">Tokentrim</Link>
       </p>
-      <h1 className="mt-4 font-display text-3xl font-semibold tracking-tight sm:text-4xl">An LLM cost report</h1>
+      <h1 className="mt-4 font-display text-3xl font-semibold tracking-tight sm:text-4xl">An AI cost report</h1>
       <p className="mt-2 text-sm text-muted">
         Shared publicly. It shows models, volumes and savings only: no email, no company name.
       </p>

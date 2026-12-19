@@ -17,7 +17,7 @@ export function whatIf(report: WorkloadReport, factor: number): WorkloadReport {
 /** The report as Markdown, for pasting into a doc or a ticket. USD, with the assumptions stated. */
 export function reportMarkdown(report: WorkloadReport): string {
   const out: string[] = [
-    "# LLM cost report (Tokentrim)",
+    "# AI cost report (Tokentrim)",
     "",
     `- Spend today: ${formatUsd(report.currentMonthly)} a month`,
     `- Possible savings: ${formatUsdRange(report.savingsLow * 12, report.savingsHigh * 12)} a year`,

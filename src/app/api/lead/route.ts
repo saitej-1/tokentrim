@@ -37,7 +37,7 @@ async function sendReportEmail(to: string, link: string, confirmLink: string, ki
   const html =
     kind === "price-alert"
       ? `<p>We will email you when prices change for your stack.</p><p><strong>Please confirm this is your address:</strong> <a href="${confirmLink}">${confirmLink}</a></p><p>Your report: <a href="${link}">${link}</a></p>`
-      : `<p>Here is your LLM cost report. The link is public, so share it freely.</p><p><a href="${link}">${link}</a></p><p><strong>Please confirm this is your address:</strong> <a href="${confirmLink}">${confirmLink}</a></p>`;
+      : `<p>Here is your AI cost report. The link is public, so share it freely.</p><p><a href="${link}">${link}</a></p><p><strong>Please confirm this is your address:</strong> <a href="${confirmLink}">${confirmLink}</a></p>`;
   try {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",

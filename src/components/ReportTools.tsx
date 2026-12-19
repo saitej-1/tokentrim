@@ -24,7 +24,7 @@ export function ReportTools({ report }: { report: WorkloadReport }) {
   }
 
   return (
-    <section aria-labelledby="tools-h" className="rounded-2xl border border-line bg-card p-5">
+    <section aria-labelledby="tools-h" className="spot rounded-2xl border border-line bg-card p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <h3 id="tools-h" className="font-display text-xl font-semibold">
           What if your traffic changes?
