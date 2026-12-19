@@ -54,3 +54,5 @@ Also: `cacheComponents` is off in `next.config.ts` because it turned every await
 [ARCHITECTURE](ARCHITECTURE.md) · [BUILD_LOG](BUILD_LOG.md) · [RETRO](RETRO.md) · [TESTS](TESTS.md) · [PRICING_SOURCES](PRICING_SOURCES.md) · [MODEL_TIERS](MODEL_TIERS.md) · [PROMPTS](PROMPTS.md) · [GTM](GTM.md) · [UNIT_ECONOMICS](UNIT_ECONOMICS.md) · [CUSTOMER_CONVERSATIONS](CUSTOMER_CONVERSATIONS.md) · [LANDING_COPY](LANDING_COPY.md) · [METRICS](METRICS.md)
 
 Every cost lever, its assumptions and its evidence, including ideas we researched but did not model, are in [LEVER_SOURCES.md](LEVER_SOURCES.md).
+
+**Known limit, email:** reports are sent through Brevo from a verified Gmail address because the project has no domain of its own. Brevo rewrites the sender, and in testing the message reached the Gmail inbox, but a free-mail sender can land in spam elsewhere. A verified domain would fix it.

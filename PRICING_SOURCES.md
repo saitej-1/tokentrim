@@ -4,6 +4,15 @@ All prices are USD per 1M tokens, standard (synchronous) tier, read from each pr
 
 Batch is 50% off input and output where a provider lists it (noted per provider). Committed capacity from Meterline is not a provider price: the brief says to assume a flat 20% off list.
 
+## Spot-check log
+
+On 2026-12-19 I re-read the live pages and compared six models against the tables below. All six matched.
+
+- OpenAI (developers.openai.com/api/docs/pricing): gpt-4o 2.50 in / 1.25 cached / 10.00 out; gpt-4o-mini 0.15 / 0.075 / 0.60.
+- Anthropic (platform.claude.com/docs/en/about-claude/pricing): Fable 5.2 8 / 40; Opus 5.5 4 / 20; Sonnet 5.5 2 / 10; Haiku 5.5 0.10 / 0.50 (prompts up to 100k).
+
+Gemini and the other providers were not re-checked on this date and keep their 2026-12-15 read.
+
 ## Anthropic
 Source: https://platform.claude.com/docs/en/about-claude/pricing (redirected from docs.claude.com) — checked 2026-12-15
 Cache write columns are 5-minute / 1-hour. Batch is 50% off input and output.
