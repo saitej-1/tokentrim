@@ -68,7 +68,7 @@ describe("Gemini provider", () => {
     delete process.env.GEMINI_API_KEY;
     delete process.env.ANTHROPIC_API_KEY;
   });
-  const reply = (body: unknown, ok = true, status = 200) => vi.fn().mockResolvedValue({ ok, status, json: async () => body });
+  const reply = (body: unknown, ok = true, status = 200) => vi.fn().mockResolvedValue({ ok, status, json: async () => body, text: async () => JSON.stringify(body) });
   const text = JSON.stringify({ lines: [goodLine] });
 
   it("prefers Gemini when its key is set, else Anthropic, else nothing", () => {
@@ -96,7 +96,7 @@ describe("Gemini provider", () => {
 
   it("throws on an HTTP error, a blocked answer, or a cut-off answer", async () => {
     vi.stubGlobal("fetch", reply({}, false, 429));
-    await expect(callIntakeModel("x", "k", "gemini")).rejects.toThrow("429");
+    await expect(callIntakeModel("x", "k", "gemini")).rejects.toThrow("Gemini returned 429");
     vi.stubGlobal("fetch", reply({ candidates: [{ finishReason: "SAFETY" }] }));
     await expect(callIntakeModel("x", "k", "gemini")).rejects.toThrow("SAFETY");
     vi.stubGlobal("fetch", reply({ candidates: [{ finishReason: "MAX_TOKENS", content: { parts: [{ text: "{" }] } }] }));
